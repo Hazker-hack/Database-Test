@@ -62,6 +62,22 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--l
 pre.con{margin:0;background:var(--con-bg);color:var(--con-text);border-radius:8px;padding:10px 12px;overflow-x:auto;
   font:13.5px/1.45 Consolas,"Cascadia Mono",monospace;white-space:pre}
 .say{font-style:italic}
+details.ctxbox{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+details.ctxbox summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
+.tw{margin-top:10px}
+.tw .tn{font-family:Consolas,monospace;font-weight:700;font-size:14px}
+.tw .td{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.scroll{overflow-x:auto}
+table.mini{border-collapse:collapse;font:13px/1.4 Consolas,"Cascadia Mono",monospace;min-width:280px}
+table.mini th,table.mini td{border:1px solid var(--line);padding:3px 9px;text-align:left;white-space:nowrap}
+table.mini th{background:var(--chip)}
+table.mini th small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+table.mini td.enc{color:var(--muted);font-style:italic}
+table.mini td.empty{color:var(--muted);text-align:center;font-style:italic}
+.ulist{font-size:14px;margin:4px 0 0;padding-left:18px}
+.ulist code{font-family:Consolas,monospace;font-size:13px}
+#schema{display:none;margin-bottom:16px}
+#schema.on{display:block}
 .end{text-align:center;padding:30px 10px}
 .end .big{font-size:42px;font-weight:700}
 .miss{text-align:left;margin:16px auto 0;max-width:600px}
@@ -75,8 +91,8 @@ pre.con{margin:0;background:var(--con-bg);color:var(--con-text);border-radius:8p
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Тренажёр: команды для bank_db напарника</h1>
-      <div class="sub">Пишешь команду сам, тренажёр проверяет её и показывает, что выведет сервер. Вывод снят с тренировочной копии bank_db.</div>
+      <h1>Тренажёр SQL: безопасность базы bank_db</h1>
+      <div class="sub">Учебная банковская база <b>bank_db</b>: счета, клиенты, журнал аудита и пользователи с разными правами. Своя база не нужна: в каждом задании показано, с какой таблицей и какими пользователями работаешь. Пишешь команду, тренажёр проверяет её и показывает, что выведет сервер.</div>
     </div>
     <button class="theme" id="theme" title="Тема">◐</button>
   </div>
@@ -86,12 +102,14 @@ pre.con{margin:0;background:var(--con-bg);color:var(--con-text);border-radius:8p
       <button data-db="pg">PostgreSQL</button>
     </div>
     <select id="sec"></select>
+    <button class="btn" id="bschema">🗂 Вся база</button>
     <div class="score">
       <span>Вопрос <b id="qn">0</b>/<b id="qt">0</b></span>
       <span>✅ <b id="sok">0</b></span>
       <span>❌ <b id="sbad">0</b></span>
     </div>
   </div>
+  <div class="card" id="schema"></div>
   <div class="progress"><div id="prog"></div></div>
   <div id="main"></div>
 </div>
@@ -119,7 +137,7 @@ const NEWN = ["kassir", "operator1", "cashier_new", "manager"];
 // MySQL: пользователь указан без @'localhost'
 const noHostMy = (U, err) => ({
   re: P => r`(?:USER|FOR|TO|FROM)\s+${Q}${typeof U === "function" ? U(P) : P[U]}${NH}(?=[\s;,]|$)`,
-  msg: "Забыл хост. У напарника все пользователи созданы как <code>'имя'@'localhost'</code>. Без хоста MySQL ищет <code>'имя'@'%'</code>, а такого пользователя нет.",
+  msg: "Забыл хост. В этой базе все пользователи созданы как <code>'имя'@'localhost'</code>. Без хоста MySQL ищет <code>'имя'@'%'</code>, а такого пользователя нет.",
   out: err
 });
 const pgSyntaxInMy = {
@@ -139,7 +157,7 @@ const QS = [
   my: { task: () => "Подключись к базе <span class=p>bank_db</span> как администратор (команда в PowerShell)",
         prompt: "PS>", semi: false,
         ref: () => `mysql -u root -p bank_db`,
-        hint: "mysql -u <i>пользователь</i> -p <i>база</i>. Если mysql «не найден» — полный путь: <code>&amp; \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" ...</code> (у напарника MySQL 9.7 на диске D:)",
+        hint: "mysql -u <i>пользователь</i> -p <i>база</i>. Если mysql «не найден» — полный путь: <code>&amp; \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" ...</code> (путь зависит от версии и диска установки)",
         steps: [ { re: r`mysql(\.exe)?"?\s`, miss: "Нужна программа mysql (клиент MySQL)." },
                  { re: r`-u\s*root\b|--user=root`, miss: "Укажи пользователя: <code>-u root</code>." },
                  { re: r`(\s-p(\s|$))|--password(\s|$)`, miss: "Нужен ключ <code>-p</code>, чтобы клиент спросил пароль." },
@@ -230,7 +248,7 @@ const QS = [
         steps: [ { re: P => r`CREATE\s+USER\s+(IF\s+NOT\s+EXISTS\s+)?${Q}${P.N}${Q}`, miss: P => `Нужно <code>CREATE USER '${P.N}'...</code>` },
                  { re: P => r`IDENTIFIED\s+BY\s+'[^']+'`, miss: "Пароль задаётся так: <code>IDENTIFIED BY 'пароль'</code>." } ],
         traps: [ pgSyntaxInMy ],
-        warns: [ { re: P => r`CREATE\s+USER\s+(IF\s+NOT\s+EXISTS\s+)?${Q}${P.N}${NH}`, msg: "Сработает, но создастся <code>'имя'@'%'</code> (вход с любого хоста). Чтобы было как у остальных пользователей напарника, пиши <code>@'localhost'</code>." },
+        warns: [ { re: P => r`CREATE\s+USER\s+(IF\s+NOT\s+EXISTS\s+)?${Q}${P.N}${NH}`, msg: "Сработает, но создастся <code>'имя'@'%'</code> (вход с любого хоста). Чтобы было как у остальных пользователей базы, пиши <code>@'localhost'</code>." },
                  { re: P => r`IDENTIFIED\s+BY\s+'(?!${P.P.replace(/[!$]/g, "\\$&")}')`, msg: "Пароль в команде не тот, что в задании — на экзамене лучше брать ровно названный." } ],
         out: P => sub("my_create", [["operator", "N"], ["Operator_2026!", "P"]])(P),
         say: "CREATE USER создаёт учётку; прав у неё пока нет никаких (только USAGE). Права выдаю отдельно через GRANT — принцип наименьших привилегий." },
@@ -272,7 +290,7 @@ const QS = [
         ref: P => `RENAME USER '${P.U}'@'localhost' TO '${P.N}'@'localhost';`,
         hint: "RENAME USER 'старое'@'localhost' TO 'новое'@'localhost';",
         steps: [ { re: P => r`RENAME\s+USER\s+${mu(P.U)}\s+TO\s+${Q}${P.N}${Q}`, miss: "Шаблон: <code>RENAME USER 'старое'@'localhost' TO 'новое'@'localhost';</code>" } ],
-        traps: [ { re: P => r`RENAME\s+USER\s+${Q}${P.U}${NH}`, st: "bad", msg: "Забыл хост у старого имени. Пользователь напарника — <code>'имя'@'localhost'</code>.",
+        traps: [ { re: P => r`RENAME\s+USER\s+${Q}${P.U}${NH}`, st: "bad", msg: "Забыл хост у старого имени. Пользователи базы — <code>'имя'@'localhost'</code>.",
                    out: P => `mysql> RENAME USER '${P.U}' TO '${P.N}';\nERROR 1396 (HY000): Operation RENAME USER failed for '${P.U}'@'%'` }, pgSyntaxInMy ],
         warns: [ { re: P => r`TO\s+${Q}${P.N}${NH}`, msg: "Без хоста у нового имени пользователь станет <code>'новое'@'%'</code> — войти он сможет, но хост поменяется. Лучше <code>TO 'новое'@'localhost'</code>." } ],
         out: P => sub("my_rename", [["cashier", "U"], ["kassir", "N"]])(P),
@@ -414,7 +432,7 @@ const QS = [
         steps: [ { re: r`REVOKE\s+ALL(\s+PRIVILEGES)?\s+ON\s+${mt("confidential_info")}\s+FROM\s+${mu("teller")}`, miss: "Шаблон: <code>REVOKE ALL PRIVILEGES ON bank_db.confidential_info FROM 'teller'@'localhost';</code>" } ],
         traps: [ noHostMy(() => "teller", () => "ERROR 1147 (42000): There is no such grant defined for user 'teller' on host '%' on table 'confidential_info'"), pgSyntaxInMy ],
         out: () => OUT.my_revall, say: "ALL PRIVILEGES — снимаю все права на эту таблицу разом." },
-  pg: { task: () => `У напарника <span class=p>client_user</span> лишне видит <span class=p>confidential_info</span>. Забери у него все права на эту таблицу.`,
+  pg: { task: () => `<span class=p>client_user</span> (клиент) лишне видит <span class=p>confidential_info</span>. Забери у него все права на эту таблицу.`,
         ref: () => `REVOKE ALL ON confidential_info FROM client_user;`, hint: "REVOKE ALL ON таблица FROM имя;",
         steps: [ { re: r`REVOKE\s+ALL(\s+PRIVILEGES)?\s+ON\s+(TABLE\s+)?(public\.)?"?confidential_info"?\s+FROM\s+"?client_user"?`, miss: "Шаблон: <code>REVOKE ALL ON confidential_info FROM client_user;</code>" } ],
         traps: [ mySyntaxInPg ],
@@ -568,7 +586,7 @@ const QS = [
                  { re: r`password\s*=\s*''\s*OR`, st: "bad", msg: "Это сама инъекция, а не защита: OR '1'='1' всегда истинно.",
                    out: () => "bank_db=# SELECT id, username FROM employee_logins WHERE username = 'admin' AND password = '' OR '1'='1';\n id | username \n----+----------\n  1 | admin\n  2 | teller1\n  3 | manager1\n(3 rows)" } ],
         out: () => OUT.pg_sqli,
-        say: "Параметры $1, $2 передаются отдельно от текста запроса, поэтому ' OR '1'='1 — просто строка-пароль, 0 строк. У напарника есть уязвимая функция vuln_login — она склеивает строку." } },
+        say: "Параметры $1, $2 передаются отдельно от текста запроса, поэтому ' OR '1'='1 — просто строка-пароль, 0 строк. Уязвимый вариант — функция, которая склеивает строку запроса из ввода (например, vuln_login)." } },
 
 { id: "sqli_demo", sec: "Защита данных",
   both: { task: () => "Покажи саму атаку: запрос входа admin, куда вместо пароля подставили <code>' OR '1'='1</code>",
@@ -622,7 +640,7 @@ const QS = [
         steps: [ { re: r`SELECT\s+SHA2\s*\(\s*'admin'\s*,\s*256\s*\)`, miss: "Команда: <code>SELECT SHA2('admin', 256);</code>" } ],
         traps: [ { re: r`MD5\s*\(|SHA1\s*\(`, st: "bad", msg: "MD5/SHA1 устарели и взламываются. Нужен SHA2(..., 256)." } ],
         out: () => OUT.my_sha,
-        say: "Хеш односторонний: из него пароль не восстановить. У напарника пароли в employee_logins лежат открытым текстом — их нужно хранить как хеш с солью." },
+        say: "Хеш односторонний: из него пароль не восстановить. В этой базе пароли в employee_logins лежат открытым текстом — их нужно хранить как хеш с солью." },
   pg: { task: () => "Покажи SHA-256 хеш строки <span class=p>admin</span>",
         ref: () => `SELECT encode(digest('admin', 'sha256'), 'hex');`, hint: "pgcrypto: digest('текст', 'sha256'), переведённый в hex функцией encode",
         steps: [ { fn: n => /digest\s*\(\s*'admin'\s*,\s*'sha256'\s*\)/i.test(n) || /sha256\s*\(\s*'admin'/i.test(n), miss: "Команда: <code>SELECT encode(digest('admin', 'sha256'), 'hex');</code>" } ],
@@ -650,6 +668,67 @@ const QS = [
         out: () => "PS> pg_dump -U postgres -d bank_db -F c -f bank_db_backup.dump\nПароль:\nPS>",
         say: "pg_dump делает копию; -F c — сжатый формат, восстанавливается через pg_restore -d bank_db файл.dump." } },
 ];
+
+// ------------------------------------------------------------------ схема учебной базы
+const ENC = { enc: true };
+const TABLES = {
+  accounts: { d: "банковские счета", cols: [["id", "INT, PK"], ["owner", "VARCHAR(100)"], ["balance", "DECIMAL(15,2)"]],
+    rows: [[1, "Aidos Sarsenov", "200000.00"], [2, "Dana Nurlanova", "1200000.50"], [3, "Erlan Bekov", "125000.00"]],
+    note: "Триггер аудита: каждое изменение строк записывается в security_events." },
+  transactions: { d: "операции по счетам (только в MySQL)", my: true, cols: [["id", "INT, PK"], ["acc_id", "INT → accounts.id (FK)"], ["amount", "DECIMAL(15,2)"]],
+    rows: [[1, 1, "-50000.00"], [2, 2, "300000.00"], [3, 3, "-15000.00"]],
+    note: "acc_id — внешний ключ: счёт нельзя удалить, пока на него ссылаются операции." },
+  clients: { d: "клиенты банка", cols: [["id", "INT, PK"], ["full_name", "VARCHAR(100)"], ["phone", "VARCHAR(20)"], ["card_number", { my: "VARBINARY(255)", pg: "BYTEA" }]],
+    rows: [[1, "Aidos Sarsenov", "+77011234567", ENC], [2, "Dana Nurlanova", "+77029876543", ENC]],
+    note: "card_number зашифрован ключом 'bank_key_2026' (MySQL: AES_ENCRYPT, PostgreSQL: pgp_sym_encrypt)." },
+  confidential_info: { d: "секретные данные клиентов", cols: [["id", "INT, PK"], ["owner", "VARCHAR(100)"], ["secret_data", { my: "VARBINARY(255)", pg: "BYTEA" }]],
+    rows: [[1, "Aidos Sarsenov", ENC], [2, "Dana Nurlanova", ENC]], note: "secret_data зашифрован тем же ключом 'bank_key_2026'." },
+  employee_logins: { d: "логины сотрудников (пароли открытым текстом — это уязвимость)", cols: [["id", "INT, PK"], ["username", "VARCHAR(50)"], ["password", "VARCHAR(50)"]],
+    rows: [[1, "admin", "admin"], [2, "teller1", "teller1"], [3, "manager1", "pass123"]] },
+  security_events: { d: "журнал аудита (заполняет триггер)", cols: [["id", { my: "INT AUTO_INCREMENT", pg: "SERIAL" }], ["event_time", "DATETIME"], ["action_type", "VARCHAR(10)"], ["username", "VARCHAR(50)"], ["row_id", "INT"]],
+    rows: [], note: "Сначала пустой: строки появляются после UPDATE/DELETE в accounts." },
+};
+const USERS = {
+  my: [["bank_admin", "администратор: ALL PRIVILEGES на bank_db.* WITH GRANT OPTION"],
+       ["teller", "операционист: SELECT, UPDATE на accounts и confidential_info; в clients — SELECT (id, full_name, phone), UPDATE (phone); плюс роль bank_staff_role"],
+       ["cashier", "кассир: прав в bank_db нет"],
+       ["client_user", "клиент: роль bank_client_role → SELECT (owner, balance) на accounts"],
+       ["bank_staff_role (роль)", "SELECT, UPDATE на accounts"],
+       ["bank_client_role (роль)", "SELECT (owner, balance) на accounts"]],
+  pg: [["bank_admin", "владелец всех таблиц bank_db"],
+       ["teller", "SELECT, UPDATE на accounts и confidential_info; в clients — SELECT (id, full_name, phone), UPDATE (phone)"],
+       ["cashier", "прав на таблицы нет"],
+       ["client_user", "SELECT (owner, balance) на accounts и (лишнее!) SELECT на confidential_info"],
+       ["postgres", "суперпользователь, под ним ты работаешь"]],
+};
+function typ(t) { return typeof t === "string" ? t : t[DB]; }
+function tableHtml(name) {
+  const T = TABLES[name];
+  const head = T.cols.map(([c, t]) => `<th>${c}<small>${esc(typ(t))}</small></th>`).join("");
+  const body = T.rows.length ? T.rows.map(r => "<tr>" + r.map(x => x === ENC ? `<td class="enc">🔒 зашифровано</td>` : `<td>${esc(x)}</td>`).join("") + "</tr>").join("")
+                             : `<tr><td class="empty" colspan="${T.cols.length}">пусто</td></tr>`;
+  return `<div class="tw"><div class="tn">${name}</div><div class="td">${T.d}</div>
+    <div class="scroll"><table class="mini"><tr>${head}</tr>${body}</table></div>${T.note ? `<div class="td" style="margin-top:4px">${T.note}</div>` : ""}</div>`;
+}
+function usersHtml(only) {
+  const L = USERS[DB].filter(([u]) => !only || only.some(o => u.startsWith(o)));
+  const host = DB === "my" ? " — все пользователи вида <code>'имя'@'localhost'</code>" : "";
+  return `<div class="tw"><div class="tn">Пользователи${host}</div><ul class="ulist">${L.map(([u, d]) => `<li><code>${u}</code> — ${d}</li>`).join("")}</ul></div>`;
+}
+function contextFor(q, v, P) {
+  const txt = (call(v.ref, P, DB) + " " + call(v.task, P, DB)).toLowerCase();
+  const tabs = Object.keys(TABLES).filter(t => !(TABLES[t].my && DB !== "my") && new RegExp("\\b" + t + "\\b").test(txt));
+  const names = ["bank_admin", "teller", "cashier", "client_user", "bank_staff_role", "bank_client_role"].filter(u => new RegExp("\\b" + u + "\\b").test(txt));
+  let h = tabs.map(tableHtml).join("");
+  if (names.length || q.sec === "Пользователи" || q.sec === "Привилегии") h += usersHtml(names.length ? names : null);
+  if (!h) return "";
+  return `<details class="ctxbox" open><summary>🗂 С чем работаешь${tabs.length ? ": " + tabs.join(", ") : ""}</summary>${h}</details>`;
+}
+function schemaHtml() {
+  return `<div class="tag">${DB === "my" ? "MySQL" : "PostgreSQL"}</div>
+    <div class="task" style="margin-top:8px">База bank_db целиком</div>` +
+    Object.keys(TABLES).filter(t => !(TABLES[t].my && DB !== "my")).map(tableHtml).join("") + usersHtml(null);
+}
 
 // ------------------------------------------------------------------ движок
 const $ = id => document.getElementById(id);
@@ -685,13 +764,14 @@ function show() {
   const P = q.params ? q.params() : {};
   cur = { q, v, P }; state = "ask"; hintLvl = 0; firstTry = true;
   const prompt = v.prompt || (DB === "my" ? "mysql>" : "bank_db=#");
-  const ctx = v.prompt ? "Ты в PowerShell на ноутбуке напарника." :
-    (DB === "my" ? "Ты подключён как root, текущая база — bank_db. Пользователи напарника — 'имя'@'localhost'." : "Ты подключён в psql как postgres к базе bank_db.");
+  const ctx = v.prompt ? "Ты в PowerShell (командная строка Windows), сервер установлен на этом компьютере." :
+    (DB === "my" ? "Ты подключён как root, текущая база — bank_db." : "Ты подключён в psql как postgres к базе bank_db.");
   $("main").innerHTML = `
   <div class="card">
     <span class="tag">${esc(q.sec)}</span><span class="tag">${DB === "my" ? "MySQL" : "PostgreSQL"}</span>
     <div class="task">${call(v.task, P, DB)}</div>
     <div class="ctx">${ctx}</div>
+    ${contextFor(q, v, P)}
     <div class="term"><span class="pr">${esc(prompt)}</span><textarea id="inp" spellcheck="false" autocomplete="off" placeholder="напиши команду…"></textarea></div>
     <div class="btns">
       <button class="btn main" id="bcheck">Проверить</button>
@@ -798,9 +878,11 @@ function finish() {
 const secs = [...new Set(QS.map(q => q.sec))];
 $("sec").innerHTML = `<option value="all">Все темы</option>` + secs.map(s => `<option>${s}</option>`).join("");
 $("sec").onchange = e => { SEC = e.target.value; buildQueue(); };
+function refreshSchema() { if ($("schema").classList.contains("on")) $("schema").innerHTML = schemaHtml(); }
+$("bschema").onclick = () => { const s = $("schema"); s.classList.toggle("on"); $("bschema").textContent = s.classList.contains("on") ? "✕ Скрыть базу" : "🗂 Вся база"; refreshSchema(); };
 document.querySelectorAll("#dbseg button").forEach(b => {
   b.classList.toggle("on", b.dataset.db === DB);
-  b.onclick = () => { DB = b.dataset.db; store.set("db", DB); document.querySelectorAll("#dbseg button").forEach(x => x.classList.toggle("on", x === b)); buildQueue(); };
+  b.onclick = () => { DB = b.dataset.db; store.set("db", DB); document.querySelectorAll("#dbseg button").forEach(x => x.classList.toggle("on", x === b)); refreshSchema(); buildQueue(); };
 });
 (function () {
   const t = store.get("theme", null); if (t) document.documentElement.dataset.theme = t;
