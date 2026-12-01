@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр bank_db</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --text:#1d2129; --muted:#646b78; --line:#dde1e7;
+  --accent:#2f6fde; --accent-text:#fff; --ok:#1f8a4c; --ok-bg:#e7f6ed; --bad:#c43b3b; --bad-bg:#fdecec;
+  --warn:#9a6700; --warn-bg:#fff6dc; --con-bg:#0f1720; --con-text:#d7e1ec; --chip:#eef1f5; --mark:#fff1b8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111418; --card:#1a1e24; --text:#e6e9ee; --muted:#9aa3b0; --line:#2c323b;
+    --accent:#5b8ff0; --accent-text:#0b1020; --ok:#4cc27e; --ok-bg:#13291d; --bad:#f07070; --bad-bg:#2e1616;
+    --warn:#e6b84a; --warn-bg:#2d2614; --con-bg:#0a0e13; --con-text:#d7e1ec; --chip:#232831; --mark:#4a4220;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111418; --card:#1a1e24; --text:#e6e9ee; --muted:#9aa3b0; --line:#2c323b;
+  --accent:#5b8ff0; --accent-text:#0b1020; --ok:#4cc27e; --ok-bg:#13291d; --bad:#f07070; --bad-bg:#2e1616;
+  --warn:#e6b84a; --warn-bg:#2d2614; --con-bg:#0a0e13; --con-text:#d7e1ec; --chip:#232831; --mark:#4a4220;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-text);font-weight:600}
+select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);max-width:100%}
+.score{margin-left:auto;display:flex;gap:12px;font-size:14px;color:var(--muted)}
+.score b{color:var(--text)}
+.progress{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.progress div{height:100%;background:var(--accent);width:0;transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:20px;background:var(--chip);color:var(--muted);margin-right:6px}
+.task{font-size:19px;font-weight:600;margin:10px 0 6px}
+.task .p{background:var(--mark);padding:0 4px;border-radius:4px;font-family:Consolas,monospace;font-weight:600}
+.ctx{font-size:13px;color:var(--muted);margin-bottom:12px}
+.term{background:var(--con-bg);border-radius:10px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.term .pr{color:#7fd28f;font-family:Consolas,"Cascadia Mono",monospace;font-size:15px;padding-top:2px;white-space:nowrap}
+.term textarea{flex:1;min-width:0;background:transparent;border:0;outline:0;resize:vertical;color:var(--con-text);
+  font:15px/1.5 Consolas,"Cascadia Mono",monospace;min-height:72px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.kbd{font-size:12px;color:var(--muted);align-self:center}
+.hint{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--chip);font-size:15px}
+.hint code,.res code{font-family:Consolas,monospace;font-size:14px}
+.res{margin-top:14px;border-radius:12px;padding:14px 16px;border:1px solid}
+.res.ok{background:var(--ok-bg);border-color:var(--ok)}
+.res.bad{background:var(--bad-bg);border-color:var(--bad)}
+.res.warn{background:var(--warn-bg);border-color:var(--warn)}
+.res h3{margin:0 0 6px;font-size:17px}
+.res.ok h3{color:var(--ok)} .res.bad h3{color:var(--bad)} .res.warn h3{color:var(--warn)}
+.res .lbl{font-size:13px;color:var(--muted);margin:12px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+pre.con{margin:0;background:var(--con-bg);color:var(--con-text);border-radius:8px;padding:10px 12px;overflow-x:auto;
+  font:13.5px/1.45 Consolas,"Cascadia Mono",monospace;white-space:pre}
+.say{font-style:italic}
+.end{text-align:center;padding:30px 10px}
+.end .big{font-size:42px;font-weight:700}
+.miss{text-align:left;margin:16px auto 0;max-width:600px}
+.miss li{margin:4px 0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.theme{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit;font-size:14px}
+@media (max-width:600px){.task{font-size:17px}.score{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Тренажёр: команды для bank_db напарника</h1>
+      <div class="sub">Пишешь команду сам, тренажёр проверяет её и показывает, что выведет сервер. Вывод снят с тренировочной копии bank_db.</div>
+    </div>
+    <button class="theme" id="theme" title="Тема">◐</button>
+  </div>
+  <div class="bar">
+    <div class="seg" id="dbseg">
+      <button data-db="my" class="on">MySQL</button>
+      <button data-db="pg">PostgreSQL</button>
+    </div>
+    <select id="sec"></select>
+    <div class="score">
+      <span>Вопрос <b id="qn">0</b>/<b id="qt">0</b></span>
+      <span>✅ <b id="sok">0</b></span>
+      <span>❌ <b id="sbad">0</b></span>
+    </div>
+  </div>
+  <div class="progress"><div id="prog"></div></div>
+  <div id="main"></div>
+</div>
+
+<script>
+const OUT = {"my_select": "mysql> SELECT * FROM accounts;\n+----+----------------+------------+\n| id | owner          | balance    |\n+----+----------------+------------+\n|  1 | Aidos Sarsenov |  200000.00 |\n|  2 | Dana Nurlanova | 1200000.50 |\n|  3 | Erlan Bekov    |  125000.00 |\n+----+----------------+------------+\n3 rows in set (0.00 sec)", "pg_select": "bank_db=# SELECT * FROM accounts;\n id |     owner      |  balance   \n----+----------------+------------\n  1 | Aidos Sarsenov |  200000.00\n  2 | Dana Nurlanova | 1200000.50\n  3 | Erlan Bekov    |  125000.00\n(3 rows)", "my_users": "mysql> SELECT user, host FROM mysql.user WHERE user IN ('teller','cashier','client_user','bank_admin');\n+-------------+-----------+\n| user        | host      |\n+-------------+-----------+\n| bank_admin  | localhost |\n| cashier     | localhost |\n| client_user | localhost |\n| teller      | localhost |\n+-------------+-----------+\n4 rows in set (0.00 sec)", "pg_users": "bank_db=# \\du teller|cashier|client_user|bank_admin\n      List of roles\n  Role name  | Attributes \n-------------+------------\n bank_admin  | \n cashier     | \n client_user | \n teller      |", "my_grants": "mysql> SHOW GRANTS FOR 'teller'@'localhost';\n+------------------------------------------------------------------------------------------------------------+\n| Grants for teller@localhost                                                                                |\n+------------------------------------------------------------------------------------------------------------+\n| GRANT USAGE ON *.* TO `teller`@`localhost`                                                                 |\n| GRANT SELECT, UPDATE ON `bank_db`.`accounts` TO `teller`@`localhost`                                       |\n| GRANT SELECT (`full_name`, `id`, `phone`), UPDATE (`phone`) ON `bank_db`.`clients` TO `teller`@`localhost` |\n| GRANT SELECT, UPDATE ON `bank_db`.`confidential_info` TO `teller`@`localhost`                              |\n| GRANT `bank_staff_role`@`%` TO `teller`@`localhost`                                                        |\n+------------------------------------------------------------------------------------------------------------+\n5 rows in set (0.00 sec)", "pg_grants": "bank_db=# \\dp accounts\n                                         Access privileges\n Schema |   Name   | Type  |       Access privileges        |     Column privileges      | Policies \n--------+----------+-------+--------------------------------+----------------------------+----------\n public | accounts | table | bank_admin=arwdDxtm/bank_admin+| owner:                    +| \n        |          |       | teller=rw/bank_admin           |   client_user=r/bank_admin+| \n        |          |       |                                | balance:                  +| \n        |          |       |                                |   client_user=r/bank_admin | \n(1 row)", "my_tables": "mysql> SHOW TABLES;\n+-------------------+\n| Tables_in_bank_db |\n+-------------------+\n| accounts          |\n| clients           |\n| confidential_info |\n| employee_logins   |\n| security_events   |\n| transactions      |\n+-------------------+\n6 rows in set (0.01 sec)", "pg_tables": "bank_db=# \\dt\n                 List of tables\n Schema |       Name        | Type  |   Owner    \n--------+-------------------+-------+------------\n public | accounts          | table | bank_admin\n public | clients           | table | bank_admin\n public | confidential_info | table | bank_admin\n public | employee_logins   | table | bank_admin\n public | security_events   | table | bank_admin\n(5 rows)", "my_desc": "mysql> DESCRIBE accounts;\n+---------+---------------+------+-----+---------+-------+\n| Field   | Type          | Null | Key | Default | Extra |\n+---------+---------------+------+-----+---------+-------+\n| id      | int           | NO   | PRI | NULL    |       |\n| owner   | varchar(100)  | YES  |     | NULL    |       |\n| balance | decimal(15,2) | YES  |     | NULL    |       |\n+---------+---------------+------+-----+---------+-------+\n3 rows in set (0.00 sec)", "pg_desc": "bank_db=# \\d accounts\n                      Table \"public.accounts\"\n Column  |          Type          | Collation | Nullable | Default \n---------+------------------------+-----------+----------+---------\n id      | integer                |           | not null | \n owner   | character varying(100) |           |          | \n balance | numeric(15,2)          |           |          | \nIndexes:\n    \"accounts_pkey\" PRIMARY KEY, btree (id)\nTriggers:\n    trg_accounts_audit AFTER DELETE OR UPDATE ON accounts FOR EACH ROW EXECUTE FUNCTION log_account_change()", "my_decrypt": "mysql> SELECT full_name, CAST(AES_DECRYPT(card_number, 'bank_key_2026') AS CHAR) AS card FROM clients;\n+----------------+------------------+\n| full_name      | card             |\n+----------------+------------------+\n| Aidos Sarsenov | 4400430123456789 |\n| Dana Nurlanova | 5169493312345678 |\n+----------------+------------------+\n2 rows in set (0.00 sec)", "pg_decrypt": "bank_db=# SELECT full_name, pgp_sym_decrypt(card_number, 'bank_key_2026') AS card FROM clients;\n   full_name    |       card       \n----------------+------------------\n Aidos Sarsenov | 4400430123456789\n Dana Nurlanova | 5169493312345678\n(2 rows)", "my_sha": "mysql> SELECT SHA2('admin', 256);\n+------------------------------------------------------------------+\n| SHA2('admin', 256)                                               |\n+------------------------------------------------------------------+\n| 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918 |\n+------------------------------------------------------------------+\n1 row in set (0.01 sec)", "pg_sha": "bank_db=# SELECT encode(digest('admin', 'sha256'), 'hex');\n                              encode                              \n------------------------------------------------------------------\n 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918\n(1 row)", "my_sqli": "mysql> PREPARE stmt FROM 'SELECT id, username FROM employee_logins WHERE username = ? AND password = ?';\nQuery OK, 0 rows affected (0.00 sec)\nStatement prepared\n\nmysql> SET @u = 'admin';\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> SET @p = \"' OR '1'='1\";\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> EXECUTE stmt USING @u, @p;\nEmpty set (0.00 sec)\n\nmysql> SET @p = 'admin';\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> EXECUTE stmt USING @u, @p;\n+----+----------+\n| id | username |\n+----+----------+\n|  1 | admin    |\n+----+----------+\n1 row in set (0.00 sec)\n\nmysql> DEALLOCATE PREPARE stmt;\nQuery OK, 0 rows affected (0.00 sec)", "pg_sqli": "bank_db=# PREPARE login_check(text, text) AS\nbank_db-#   SELECT id, username FROM employee_logins WHERE username = $1 AND password = $2;\nPREPARE\nbank_db=# EXECUTE login_check('admin', ''' OR ''1''=''1');\n id | username \n----+----------\n(0 rows)\n\nbank_db=# EXECUTE login_check('admin', 'admin');\n id | username \n----+----------\n  1 | admin\n(1 row)\n\nbank_db=# DEALLOCATE login_check;\nDEALLOCATE", "my_sqli_bad": "mysql> SELECT id, username FROM employee_logins WHERE username = 'admin' AND password = '' OR '1'='1';\n+----+----------+\n| id | username |\n+----+----------+\n|  1 | admin    |\n|  2 | teller1  |\n|  3 | manager1 |\n+----+----------+\n3 rows in set (0.00 sec)", "my_err_nohost": "mysql> ALTER USER 'teller' IDENTIFIED BY 'X_2026!';\nERROR 1396 (HY000): Operation ALTER USER failed for 'teller'@'%'", "my_err_fk": "mysql> DELETE FROM accounts WHERE id = 1;\nERROR 1451 (23000): Cannot delete or update a parent row: a foreign key constraint fails (`bank_db`.`transactions`, CONSTRAINT `transactions_ibfk_1` FOREIGN KEY (`acc_id`) REFERENCES `accounts` (`id`))", "pg_err_drop": "bank_db=# DROP ROLE teller;\nОШИБКА:  роль \"teller\" нельзя удалить, так как есть зависящие от неё объекты\nDETAIL:  права доступа к объекту таблица accounts\nправа доступа к объекту столбец id отношения таблица clients\nправа доступа к объекту столбец full_name отношения таблица clients\nправа доступа к объекту столбец phone отношения таблица clients\nправа доступа к объекту таблица confidential_info", "my_err_pgsyntax": "mysql> ALTER ROLE teller PASSWORD 'X_2026!';\nERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'ROLE teller PASSWORD 'X_2026!'' at line 1", "pg_err_mysyntax": "bank_db=# ALTER USER 'teller'@'localhost' IDENTIFIED BY 'X_2026!';\nОШИБКА:  ошибка синтаксиса (примерное положение: \"'teller'\")\nLINE 1: ALTER USER 'teller'@'localhost' IDENTIFIED BY 'X_2026!';\n                   ^", "my_events": "mysql> UPDATE accounts SET balance = balance + 1 WHERE id = 3;\nQuery OK, 1 row affected (0.01 sec)\nRows matched: 1  Changed: 1  Warnings: 0\n\nmysql> SELECT * FROM security_events ORDER BY id DESC LIMIT 3;\n+----+---------------------+-------------+----------+--------+\n| id | event_time          | action_type | username | row_id |\n+----+---------------------+-------------+----------+--------+\n|  1 | 2026-12-01 20:57:42 | UPDATE      | root     |      3 |\n+----+---------------------+-------------+----------+--------+\n1 row in set (0.00 sec)", "pg_events": "bank_db=# UPDATE accounts SET balance = balance + 1 WHERE id = 3;\nUPDATE 1\nbank_db=# SELECT * FROM security_events ORDER BY id DESC LIMIT 3;\n id |         event_time         | action_type | username | row_id \n----+----------------------------+-------------+----------+--------\n  1 | 2026-12-01 20:57:42.284723 | UPDATE      | postgres |      3\n(1 row)", "my_password": "mysql> ALTER USER 'teller'@'localhost' IDENTIFIED BY 'NewTeller_2026!';\nQuery OK, 0 rows affected (0.01 sec)", "pg_password": "bank_db=# ALTER ROLE teller PASSWORD 'NewTeller_2026!';\nALTER ROLE", "my_rename": "mysql> RENAME USER 'cashier'@'localhost' TO 'kassir'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_rename": "bank_db=# ALTER ROLE cashier RENAME TO kassir;\nALTER ROLE", "my_create": "mysql> CREATE USER 'operator'@'localhost' IDENTIFIED BY 'Operator_2026!';\nQuery OK, 0 rows affected (0.02 sec)", "pg_create": "bank_db=# CREATE ROLE operator LOGIN PASSWORD 'Operator_2026!';\nCREATE ROLE", "my_grant": "mysql> GRANT SELECT, INSERT ON bank_db.accounts TO 'operator'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_grant": "bank_db=# GRANT SELECT, INSERT ON accounts TO operator;\nGRANT", "my_revoke": "mysql> REVOKE INSERT ON bank_db.accounts FROM 'operator'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_revoke": "bank_db=# REVOKE INSERT ON accounts FROM operator;\nREVOKE", "my_lock": "mysql> ALTER USER 'client_user'@'localhost' ACCOUNT LOCK;\nQuery OK, 0 rows affected (0.00 sec)", "pg_lock": "bank_db=# ALTER ROLE client_user NOLOGIN;\nALTER ROLE", "my_update": "mysql> UPDATE accounts SET balance = balance + 5000 WHERE id = 2;\nQuery OK, 1 row affected (0.00 sec)\nRows matched: 1  Changed: 1  Warnings: 0", "pg_update": "bank_db=# UPDATE accounts SET balance = balance + 5000 WHERE id = 2;\nUPDATE 1", "my_insert": "mysql> INSERT INTO accounts VALUES (4, 'Arman Tokhtarov', 50000.00);\nQuery OK, 1 row affected (0.00 sec)", "pg_insert": "bank_db=# INSERT INTO accounts VALUES (4, 'Arman Tokhtarov', 50000.00);\nINSERT 0 1", "my_delete": "mysql> START TRANSACTION;\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> DELETE FROM transactions WHERE acc_id = 1;\nQuery OK, 1 row affected (0.00 sec)\n\nmysql> DELETE FROM accounts WHERE id = 1;\nQuery OK, 1 row affected (0.00 sec)\n\nmysql> COMMIT;\nQuery OK, 0 rows affected (0.00 sec)", "pg_delete": "bank_db=# DELETE FROM accounts WHERE id = 1;\nDELETE 1", "my_view": "mysql> CREATE VIEW accounts_public AS SELECT id, owner FROM accounts;\nQuery OK, 0 rows affected (0.01 sec)\n\nmysql> GRANT SELECT ON bank_db.accounts_public TO 'client_user'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_view": "bank_db=# CREATE VIEW accounts_public AS SELECT id, owner FROM accounts;\nCREATE VIEW\nbank_db=# GRANT SELECT ON accounts_public TO client_user;\nGRANT", "my_role": "mysql> CREATE ROLE 'auditor_role';\nQuery OK, 0 rows affected (0.01 sec)\n\nmysql> GRANT SELECT ON bank_db.security_events TO 'auditor_role';\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> GRANT 'auditor_role' TO 'operator'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> SET DEFAULT ROLE ALL TO 'operator'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_role": "bank_db=# CREATE ROLE auditor_role NOLOGIN;\nCREATE ROLE\nbank_db=# GRANT SELECT ON security_events TO auditor_role;\nGRANT\nbank_db=# GRANT auditor_role TO operator;\nGRANT ROLE", "my_drop": "mysql> DROP USER 'operator'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_drop": "bank_db=# DROP OWNED BY operator;\nDROP OWNED\nbank_db=# DROP ROLE operator;\nDROP ROLE", "my_txn": "mysql> START TRANSACTION;\nQuery OK, 0 rows affected (0.00 sec)\n\nmysql> UPDATE accounts SET balance = balance - 10000 WHERE id = 2;\nQuery OK, 1 row affected (0.00 sec)\nRows matched: 1  Changed: 1  Warnings: 0\n\nmysql> UPDATE accounts SET balance = balance + 10000 WHERE id = 3;\nQuery OK, 1 row affected (0.00 sec)\nRows matched: 1  Changed: 1  Warnings: 0\n\nmysql> COMMIT;\nQuery OK, 0 rows affected (0.00 sec)", "pg_txn": "bank_db=# BEGIN;\nBEGIN\nbank_db=# UPDATE accounts SET balance = balance - 10000 WHERE id = 2;\nUPDATE 1\nbank_db=# UPDATE accounts SET balance = balance + 10000 WHERE id = 3;\nUPDATE 1\nbank_db=# COMMIT;\nCOMMIT", "my_ssl": "mysql> ALTER USER 'teller'@'localhost' REQUIRE SSL;\nQuery OK, 0 rows affected (0.00 sec)", "my_expire": "mysql> ALTER USER 'teller'@'localhost' PASSWORD EXPIRE INTERVAL 90 DAY;\nQuery OK, 0 rows affected (0.00 sec)", "pg_expire": "bank_db=# ALTER ROLE teller VALID UNTIL '2027-06-30';\nALTER ROLE", "my_column": "mysql> GRANT SELECT (id, full_name) ON bank_db.clients TO 'client_user'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_column": "bank_db=# GRANT SELECT (id, full_name) ON clients TO client_user;\nGRANT", "my_gopt": "mysql> GRANT SELECT ON bank_db.clients TO 'teller'@'localhost' WITH GRANT OPTION;\nQuery OK, 0 rows affected (0.00 sec)", "pg_gopt": "bank_db=# GRANT SELECT ON clients TO teller WITH GRANT OPTION;\nGRANT", "my_revrole": "mysql> REVOKE UPDATE ON bank_db.accounts FROM 'bank_staff_role';\nQuery OK, 0 rows affected (0.00 sec)", "my_revall": "mysql> REVOKE ALL PRIVILEGES ON bank_db.confidential_info FROM 'teller'@'localhost';\nQuery OK, 0 rows affected (0.00 sec)", "pg_revall": "bank_db=# REVOKE ALL ON confidential_info FROM client_user;\nREVOKE"};
+const r = String.raw;
+const Q = "[`'\"]?";
+const mu = n => `${Q}${n}${Q}\\s*@\\s*${Q}localhost${Q}`;          // 'user'@'localhost'
+const mt = t => `(?:${Q}bank_db${Q}\\.)?${Q}${t}${Q}`;              // [bank_db.]table
+const pid = n => `"?${n}"?`;
+const NH = r`(?!\w)` + Q + r`(?![\x60'"]?\s*@)`;                 // имя без @хост
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rx = s => new RegExp(s, "i");
+const sub = (key, pairs) => P => pairs.reduce((s, [a, k]) => s.split(a).join(P[k]), OUT[key]);
+const setEq = (a, b) => {
+  const f = x => x.split(",").map(s => s.trim().toUpperCase().replace(/\s+/g, " ")).filter(Boolean).sort().join(",");
+  return f(a) === f(b);
+};
+const OKQ = "Query OK, 0 rows affected (0.00 sec)";
+const MYU = ["teller", "cashier", "client_user", "bank_admin"];
+const PWDS = ["Secure_2026!", "Bank_Pass1!", "NewPass_2026!", "Teller_2027!"];
+const NEWN = ["kassir", "operator1", "cashier_new", "manager"];
+
+// MySQL: пользователь указан без @'localhost'
+const noHostMy = (U, err) => ({
+  re: P => r`(?:USER|FOR|TO|FROM)\s+${Q}${typeof U === "function" ? U(P) : P[U]}${NH}(?=[\s;,]|$)`,
+  msg: "Забыл хост. У напарника все пользователи созданы как <code>'имя'@'localhost'</code>. Без хоста MySQL ищет <code>'имя'@'%'</code>, а такого пользователя нет.",
+  out: err
+});
+const pgSyntaxInMy = {
+  re: r`ALTER\s+ROLE|\bNOLOGIN\b|\bVALID\s+UNTIL\b|\\du|\\dp|\\dt`,
+  msg: "Это синтаксис PostgreSQL. В MySQL пользователей меняют через <code>ALTER USER 'имя'@'localhost' ...</code>, а psql-команды с обратной косой чертой (\\du, \\dp) тут не работают.",
+  out: () => OUT.my_err_pgsyntax
+};
+const mySyntaxInPg = {
+  re: r`@|IDENTIFIED\s+BY|ACCOUNT\s+(UN)?LOCK|RENAME\s+USER|SHOW\s+GRANTS`,
+  msg: "Это синтаксис MySQL. В PostgreSQL нет хоста <code>@'localhost'</code> и нет IDENTIFIED BY: пишут <code>ALTER ROLE имя ...</code>, а имя без кавычек.",
+  out: P => OUT.pg_err_mysyntax.split("teller").join(P.U || "teller")
+};
+
+const QS = [
+// ================================================================== ПРОСМОТР
+{ id: "connect", sec: "Подключение и просмотр",
+  my: { task: () => "Подключись к базе <span class=p>bank_db</span> как администратор (команда в PowerShell)",
+        prompt: "PS>", semi: false,
+        ref: () => `mysql -u root -p bank_db`,
+        hint: "mysql -u <i>пользователь</i> -p <i>база</i>. Если mysql «не найден» — полный путь: <code>&amp; \"C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe\" ...</code> (у напарника MySQL 9.7 на диске D:)",
+        steps: [ { re: r`mysql(\.exe)?"?\s`, miss: "Нужна программа mysql (клиент MySQL)." },
+                 { re: r`-u\s*root\b|--user=root`, miss: "Укажи пользователя: <code>-u root</code>." },
+                 { re: r`(\s-p(\s|$))|--password(\s|$)`, miss: "Нужен ключ <code>-p</code>, чтобы клиент спросил пароль." },
+                 { re: r`\bbank_db\b`, miss: "В конце укажи базу <code>bank_db</code>." } ],
+        traps: [ { re: r`\s-p\S+`, st: "warn", msg: "Пароль прямо в команде (<code>-pПАРОЛЬ</code>) виден в истории — это небезопасно. Лучше просто <code>-p</code>, и пароль спросят." } ],
+        out: () => "Enter password: ********************\nWelcome to the MySQL monitor.  Commands end with ; or \\g.\nServer version: 9.7.2 MySQL Community Server - GPL\n\nmysql>",
+        say: "Подключаюсь клиентом mysql под администратором root, ключ -p — чтобы пароль ввести скрыто, а не писать в команде." },
+  pg: { task: () => "Подключись к базе <span class=p>bank_db</span> как суперпользователь (команда в PowerShell)",
+        prompt: "PS>", semi: false,
+        ref: () => `psql -U postgres -d bank_db`,
+        hint: "psql -U <i>пользователь</i> -d <i>база</i>. Полный путь: <code>&amp; \"C:\\Program Files\\PostgreSQL\\18\\bin\\psql.exe\" ...</code>. Уже внутри psql базу меняют командой <code>\\c bank_db</code>",
+        steps: [ { re: r`psql(\.exe)?"?\s`, miss: "Нужна программа psql." },
+                 { re: r`-U\s*postgres\b|--username=postgres`, miss: "Укажи пользователя: <code>-U postgres</code> (большая U!)." },
+                 { re: r`(-d\s*)?\bbank_db\b`, miss: "Укажи базу: <code>-d bank_db</code>." } ],
+        traps: [ { re: r`\s-u\s`, cs: true, st: "bad", msg: "В psql пользователь задаётся большой <code>-U</code>. Маленькой -u такого ключа нет." } ],
+        out: () => "Пароль пользователя postgres:\npsql (18.6)\nВведите \"help\", чтобы получить справку.\n\nbank_db=#",
+        say: "Подключаюсь через psql под суперпользователем postgres к базе bank_db. Пароль спрашивается отдельно." } },
+
+{ id: "users", sec: "Подключение и просмотр",
+  my: { task: () => "Покажи список пользователей сервера",
+        ref: () => `SELECT user, host FROM mysql.user;`,
+        hint: "Пользователи лежат в системной таблице <code>mysql.user</code>, столбцы user и host",
+        steps: [ { re: r`SELECT\s+.+\s+FROM\s+mysql\.user\b`, miss: "Нужен SELECT из системной таблицы <code>mysql.user</code>." } ],
+        traps: [ { re: r`^\s*\\du`, st: "bad", msg: "<code>\\du</code> — команда psql (PostgreSQL). В MySQL — <code>SELECT user, host FROM mysql.user;</code>", out: () => "mysql> \\du\nERROR: Unknown command '\\d'." } ],
+        out: () => OUT.my_users, outNote: "Здесь показаны только пользователи bank_db; без WHERE будут все, включая root и системные mysql.*",
+        say: "В MySQL учётные записи хранятся в таблице mysql.user; пользователь определяется парой имя + хост." },
+  pg: { task: () => "Покажи список пользователей (ролей)",
+        ref: () => `\\du`, semi: false,
+        hint: "Мета-команда psql из двух букв: d — describe, u — users",
+        steps: [ { fn: n => /^\\du\b/i.test(n) || /FROM\s+pg_(roles|user|authid)\b/i.test(n), miss: "Короткий путь — <code>\\du</code>. Или <code>SELECT rolname FROM pg_roles;</code>" } ],
+        traps: [ { re: r`mysql\.user`, st: "bad", msg: "Таблица mysql.user есть только в MySQL. В PostgreSQL — <code>\\du</code> или <code>pg_roles</code>." } ],
+        out: () => OUT.pg_users,
+        say: "В PostgreSQL пользователи и роли — одно и то же, \\du показывает роли и их атрибуты (Superuser, Cannot login и т.д.)." } },
+
+{ id: "grants", sec: "Подключение и просмотр",
+  params: () => ({ U: "teller" }),
+  my: { task: P => `Покажи права пользователя <span class=p>${P.U}</span>`,
+        ref: P => `SHOW GRANTS FOR '${P.U}'@'localhost';`,
+        hint: "SHOW GRANTS FOR 'имя'@'хост';",
+        steps: [ { re: P => r`SHOW\s+GRANTS\s+FOR\s+${mu(P.U)}`, miss: "Шаблон: <code>SHOW GRANTS FOR 'teller'@'localhost';</code>" } ],
+        traps: [ noHostMy("U", P => `mysql> SHOW GRANTS FOR '${P.U}';\nERROR 1141 (42000): There is no such grant defined for user '${P.U}' on host '%'`), pgSyntaxInMy ],
+        out: () => OUT.my_grants,
+        say: "SHOW GRANTS показывает прямые права и назначенные роли. Права, пришедшие через роль, видно так: SHOW GRANTS FOR 'teller'@'localhost' USING 'bank_staff_role';" },
+  pg: { task: P => `Покажи права на таблицу <span class=p>accounts</span> (кто что может)`,
+        ref: () => `\\dp accounts`, semi: false,
+        hint: "Мета-команда psql: <code>\\dp</code> (privileges) + имя таблицы. Ещё вариант: information_schema.role_table_grants",
+        steps: [ { fn: n => /^\\(dp|z)\s+accounts\b/i.test(n) || /role_table_grants|table_privileges/i.test(n), miss: "Нужно <code>\\dp accounts</code>." } ],
+        traps: [ mySyntaxInPg ],
+        out: () => OUT.pg_grants,
+        say: "\\dp показывает ACL таблицы: r — SELECT, w — UPDATE, a — INSERT, d — DELETE; после косой черты — кто выдал право." } },
+
+{ id: "tables", sec: "Подключение и просмотр",
+  my: { task: () => "Покажи список таблиц базы bank_db",
+        ref: () => `SHOW TABLES;`, hint: "Две английских слова: показать таблицы",
+        steps: [ { re: r`^SHOW\s+(FULL\s+)?TABLES\b`, miss: "Команда: <code>SHOW TABLES;</code>" } ],
+        traps: [ pgSyntaxInMy ],
+        out: () => OUT.my_tables, say: "SHOW TABLES выводит таблицы текущей базы." },
+  pg: { task: () => "Покажи список таблиц базы bank_db",
+        ref: () => `\\dt`, semi: false, hint: "Мета-команда psql: d + t (tables)",
+        steps: [ { fn: n => /^\\dt\b/i.test(n) || /information_schema\.tables|pg_tables/i.test(n), miss: "Команда psql: <code>\\dt</code>" } ],
+        traps: [ { re: r`SHOW\s+TABLES`, st: "bad", msg: "SHOW TABLES есть только в MySQL. В psql — <code>\\dt</code>.", out: () => "bank_db=# SHOW TABLES;\nОШИБКА:  нераспознанный параметр конфигурации \"tables\"" } ],
+        out: () => OUT.pg_tables, say: "\\dt — список таблиц, владелец у всех bank_admin." } },
+
+{ id: "describe", sec: "Подключение и просмотр",
+  my: { task: () => "Покажи структуру таблицы <span class=p>accounts</span> (столбцы и типы)",
+        ref: () => `DESCRIBE accounts;`, hint: "DESCRIBE <i>таблица</i>; (или коротко DESC)",
+        steps: [ { re: r`^(DESCRIBE|DESC|EXPLAIN)\s+${mt("accounts")}|SHOW\s+(FULL\s+)?COLUMNS\s+FROM\s+${mt("accounts")}|SHOW\s+CREATE\s+TABLE\s+${mt("accounts")}`, miss: "Команда: <code>DESCRIBE accounts;</code>" } ],
+        traps: [ pgSyntaxInMy ],
+        out: () => OUT.my_desc, say: "DESCRIBE показывает столбцы, типы, NULL и ключи. id — первичный ключ." },
+  pg: { task: () => "Покажи структуру таблицы <span class=p>accounts</span> (столбцы и типы)",
+        ref: () => `\\d accounts`, semi: false, hint: "Мета-команда psql: <code>\\d</code> + имя таблицы",
+        steps: [ { fn: n => /^\\d\+?\s+accounts\b/i.test(n) || /information_schema\.columns/i.test(n), miss: "Команда psql: <code>\\d accounts</code>" } ],
+        traps: [ { re: r`^DESC(RIBE)?\b`, st: "bad", msg: "DESCRIBE — команда MySQL. В psql — <code>\\d accounts</code>.", out: () => "bank_db=# DESCRIBE accounts;\nОШИБКА:  ошибка синтаксиса (примерное положение: \"DESCRIBE\")" } ],
+        out: () => OUT.pg_desc, say: "\\d показывает столбцы, первичный ключ и триггер аудита trg_accounts_audit." } },
+
+{ id: "select", sec: "Подключение и просмотр",
+  both: { task: () => "Покажи все строки таблицы <span class=p>accounts</span>",
+        ref: () => `SELECT * FROM accounts;`, hint: "SELECT * FROM <i>таблица</i>;",
+        steps: [ { re: r`^SELECT\s+(\*|id\s*,\s*owner\s*,\s*balance)\s+FROM\s+${mt("accounts")}`, miss: "Команда: <code>SELECT * FROM accounts;</code>" } ],
+        out: (P, db) => OUT[db + "_select"], say: "Звёздочка — все столбцы. В таблице 3 счёта." } },
+
+// ================================================================== ПОЛЬЗОВАТЕЛИ
+{ id: "create_user", sec: "Пользователи",
+  params: () => ({ N: pick(["operator", "auditor", "intern", "manager"]), P: pick(PWDS) }),
+  my: { task: P => `Создай пользователя <span class=p>${P.N}</span> с паролем <span class=p>${P.P}</span>`,
+        ref: P => `CREATE USER '${P.N}'@'localhost' IDENTIFIED BY '${P.P}';`,
+        hint: "CREATE USER 'имя'@'localhost' IDENTIFIED BY 'пароль';",
+        steps: [ { re: P => r`CREATE\s+USER\s+(IF\s+NOT\s+EXISTS\s+)?${Q}${P.N}${Q}`, miss: P => `Нужно <code>CREATE USER '${P.N}'...</code>` },
+                 { re: P => r`IDENTIFIED\s+BY\s+'[^']+'`, miss: "Пароль задаётся так: <code>IDENTIFIED BY 'пароль'</code>." } ],
+        traps: [ pgSyntaxInMy ],
+        warns: [ { re: P => r`CREATE\s+USER\s+(IF\s+NOT\s+EXISTS\s+)?${Q}${P.N}${NH}`, msg: "Сработает, но создастся <code>'имя'@'%'</code> (вход с любого хоста). Чтобы было как у остальных пользователей напарника, пиши <code>@'localhost'</code>." },
+                 { re: P => r`IDENTIFIED\s+BY\s+'(?!${P.P.replace(/[!$]/g, "\\$&")}')`, msg: "Пароль в команде не тот, что в задании — на экзамене лучше брать ровно названный." } ],
+        out: P => sub("my_create", [["operator", "N"], ["Operator_2026!", "P"]])(P),
+        say: "CREATE USER создаёт учётку; прав у неё пока нет никаких (только USAGE). Права выдаю отдельно через GRANT — принцип наименьших привилегий." },
+  pg: { task: P => `Создай пользователя <span class=p>${P.N}</span> с паролем <span class=p>${P.P}</span>, который может входить`,
+        ref: P => `CREATE ROLE ${P.N} LOGIN PASSWORD '${P.P}';`,
+        hint: "CREATE ROLE имя LOGIN PASSWORD 'пароль';  (или CREATE USER имя PASSWORD 'пароль';)",
+        steps: [ { re: P => r`CREATE\s+(ROLE|USER)\s+${pid(P.N)}\b`, miss: P => `Нужно <code>CREATE ROLE ${P.N} ...</code>` },
+                 { re: r`PASSWORD\s+'[^']+'`, miss: "Пароль: <code>PASSWORD 'пароль'</code>." } ],
+        traps: [ mySyntaxInPg,
+                 { fn: (n, P) => rx(r`CREATE\s+ROLE\s+${pid(P.N)}\b`).test(n) && !/\bLOGIN\b/i.test(n.replace(/NOLOGIN/ig, "")), st: "bad",
+                   msg: "CREATE ROLE без LOGIN создаёт роль, под которой <b>нельзя войти</b> (по умолчанию NOLOGIN). Добавь <code>LOGIN</code> или пиши <code>CREATE USER</code>.",
+                   out: P => `bank_db=# CREATE ROLE ${P.N} PASSWORD '${P.P}';\nCREATE ROLE\n\nPS> psql -U ${P.N} -d bank_db\npsql: ошибка: ... ВАЖНО:  для роли "${P.N}" вход запрещён` } ],
+        out: P => sub("pg_create", [["operator", "N"], ["Operator_2026!", "P"]])(P),
+        say: "В PostgreSQL пользователь — это роль с атрибутом LOGIN. CREATE USER = CREATE ROLE ... LOGIN." } },
+
+{ id: "password", sec: "Пользователи",
+  params: () => ({ U: pick(MYU), P: pick(PWDS) }),
+  my: { task: P => `Смени пароль пользователя <span class=p>${P.U}</span> на <span class=p>${P.P}</span>`,
+        ref: P => `ALTER USER '${P.U}'@'localhost' IDENTIFIED BY '${P.P}';`,
+        hint: "ALTER USER 'имя'@'localhost' IDENTIFIED BY 'новый_пароль';",
+        steps: [ { fn: (n, P) => rx(r`ALTER\s+USER\s+${mu(P.U)}\s+IDENTIFIED\s+BY\s+'[^']+'`).test(n) || rx(r`SET\s+PASSWORD\s+FOR\s+${mu(P.U)}\s*=\s*'[^']+'`).test(n),
+                   miss: "Шаблон: <code>ALTER USER 'имя'@'localhost' IDENTIFIED BY 'пароль';</code>" } ],
+        traps: [ noHostMy("U", P => `mysql> ALTER USER '${P.U}' IDENTIFIED BY '${P.P}';\nERROR 1396 (HY000): Operation ALTER USER failed for '${P.U}'@'%'`), pgSyntaxInMy,
+                 { re: r`UPDATE\s+mysql\.user`, st: "bad", msg: "Менять mysql.user напрямую нельзя и опасно (пароль хранится как хеш). Используй ALTER USER." } ],
+        out: P => sub("my_password", [["NewTeller_2026!", "P"], ["teller", "U"]])(P),
+        say: "ALTER USER ... IDENTIFIED BY меняет пароль сразу; старый пароль перестаёт работать. FLUSH PRIVILEGES не нужен." },
+  pg: { task: P => `Смени пароль пользователя <span class=p>${P.U}</span> на <span class=p>${P.P}</span>`,
+        ref: P => `ALTER ROLE ${P.U} PASSWORD '${P.P}';`,
+        hint: "ALTER ROLE имя PASSWORD 'новый_пароль';  (в psql ещё можно \\password имя)",
+        steps: [ { fn: (n, P) => rx(r`ALTER\s+(ROLE|USER)\s+${pid(P.U)}\s+(WITH\s+)?(ENCRYPTED\s+)?PASSWORD\s+'[^']+'`).test(n) || rx(r`^\\password\s+${P.U}\b`).test(n),
+                   miss: "Шаблон: <code>ALTER ROLE имя PASSWORD 'пароль';</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_password", [["NewTeller_2026!", "P"], ["teller", "U"]])(P),
+        say: "ALTER ROLE ... PASSWORD сохраняет пароль как хеш SCRAM-SHA-256. Вариант \\password не оставляет пароль в истории." } },
+
+{ id: "rename", sec: "Пользователи",
+  params: () => ({ U: pick(["cashier", "teller", "client_user"]), N: pick(NEWN) }),
+  my: { task: P => `Переименуй пользователя <span class=p>${P.U}</span> в <span class=p>${P.N}</span>`,
+        ref: P => `RENAME USER '${P.U}'@'localhost' TO '${P.N}'@'localhost';`,
+        hint: "RENAME USER 'старое'@'localhost' TO 'новое'@'localhost';",
+        steps: [ { re: P => r`RENAME\s+USER\s+${mu(P.U)}\s+TO\s+${Q}${P.N}${Q}`, miss: "Шаблон: <code>RENAME USER 'старое'@'localhost' TO 'новое'@'localhost';</code>" } ],
+        traps: [ { re: P => r`RENAME\s+USER\s+${Q}${P.U}${NH}`, st: "bad", msg: "Забыл хост у старого имени. Пользователь напарника — <code>'имя'@'localhost'</code>.",
+                   out: P => `mysql> RENAME USER '${P.U}' TO '${P.N}';\nERROR 1396 (HY000): Operation RENAME USER failed for '${P.U}'@'%'` }, pgSyntaxInMy ],
+        warns: [ { re: P => r`TO\s+${Q}${P.N}${NH}`, msg: "Без хоста у нового имени пользователь станет <code>'новое'@'%'</code> — войти он сможет, но хост поменяется. Лучше <code>TO 'новое'@'localhost'</code>." } ],
+        out: P => sub("my_rename", [["cashier", "U"], ["kassir", "N"]])(P),
+        say: "RENAME USER меняет только имя: пароль и все права сохраняются." },
+  pg: { task: P => `Переименуй пользователя <span class=p>${P.U}</span> в <span class=p>${P.N}</span>`,
+        ref: P => `ALTER ROLE ${P.U} RENAME TO ${P.N};`,
+        hint: "ALTER ROLE старое RENAME TO новое;",
+        steps: [ { re: P => r`ALTER\s+(ROLE|USER)\s+${pid(P.U)}\s+RENAME\s+TO\s+${pid(P.N)}\b`, miss: "Шаблон: <code>ALTER ROLE старое RENAME TO новое;</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_rename", [["cashier", "U"], ["kassir", "N"]])(P),
+        say: "Права и членство в ролях сохраняются. Нельзя переименовать роль, под которой сейчас сидишь. Если пароль был MD5 — он сбросится (у нас SCRAM, не сбрасывается)." } },
+
+{ id: "lock", sec: "Пользователи",
+  params: () => ({ U: pick(MYU) }),
+  my: { task: P => `Заблокируй пользователя <span class=p>${P.U}</span> (запрети вход, но не удаляй)`,
+        ref: P => `ALTER USER '${P.U}'@'localhost' ACCOUNT LOCK;`, hint: "ALTER USER 'имя'@'localhost' ACCOUNT LOCK;",
+        steps: [ { re: P => r`ALTER\s+USER\s+${mu(P.U)}\s+ACCOUNT\s+LOCK\b`, miss: "Шаблон: <code>ALTER USER 'имя'@'localhost' ACCOUNT LOCK;</code>" } ],
+        traps: [ noHostMy("U", P => `mysql> ALTER USER '${P.U}' ACCOUNT LOCK;\nERROR 1396 (HY000): Operation ALTER USER failed for '${P.U}'@'%'`), pgSyntaxInMy,
+                 { re: r`DROP\s+USER`, st: "bad", msg: "DROP удаляет пользователя вместе с правами. Нужно только заблокировать — ACCOUNT LOCK." } ],
+        out: P => sub("my_lock", [["client_user", "U"]])(P) + `\n\nPS> mysql -u ${P.U} -p\nERROR 3118 (HY000): Access denied for user '${P.U}'@'localhost'. Account is locked.`,
+        say: "ACCOUNT LOCK запрещает вход, пользователь и права остаются. Разблокировка — ACCOUNT UNLOCK." },
+  pg: { task: P => `Заблокируй пользователя <span class=p>${P.U}</span> (запрети вход, но не удаляй)`,
+        ref: P => `ALTER ROLE ${P.U} NOLOGIN;`, hint: "ALTER ROLE имя NOLOGIN;",
+        steps: [ { re: P => r`ALTER\s+(ROLE|USER)\s+${pid(P.U)}\s+(WITH\s+)?NOLOGIN\b`, miss: "Шаблон: <code>ALTER ROLE имя NOLOGIN;</code>" } ],
+        traps: [ mySyntaxInPg, { re: r`DROP\s+(ROLE|USER)`, st: "bad", msg: "DROP удаляет роль. Нужно только запретить вход — NOLOGIN." } ],
+        out: P => sub("pg_lock", [["client_user", "U"]])(P) + `\n\nPS> psql -U ${P.U} -d bank_db\npsql: ошибка: ... ВАЖНО:  для роли "${P.U}" вход запрещён`,
+        say: "NOLOGIN запрещает вход, права остаются. Вернуть — ALTER ROLE ... LOGIN." } },
+
+{ id: "unlock", sec: "Пользователи",
+  params: () => ({ U: pick(MYU) }),
+  my: { task: P => `Разблокируй пользователя <span class=p>${P.U}</span>`,
+        ref: P => `ALTER USER '${P.U}'@'localhost' ACCOUNT UNLOCK;`, hint: "Обратная команда к ACCOUNT LOCK",
+        steps: [ { re: P => r`ALTER\s+USER\s+${mu(P.U)}\s+ACCOUNT\s+UNLOCK\b`, miss: "Шаблон: <code>ALTER USER 'имя'@'localhost' ACCOUNT UNLOCK;</code>" } ],
+        traps: [ noHostMy("U", P => `mysql> ALTER USER '${P.U}' ACCOUNT UNLOCK;\nERROR 1396 (HY000): Operation ALTER USER failed for '${P.U}'@'%'`), pgSyntaxInMy ],
+        out: P => `mysql> ALTER USER '${P.U}'@'localhost' ACCOUNT UNLOCK;\n${OKQ}`, say: "ACCOUNT UNLOCK снова разрешает вход." },
+  pg: { task: P => `Разблокируй пользователя <span class=p>${P.U}</span>`,
+        ref: P => `ALTER ROLE ${P.U} LOGIN;`, hint: "Обратная к NOLOGIN",
+        steps: [ { re: P => r`ALTER\s+(ROLE|USER)\s+${pid(P.U)}\s+(WITH\s+)?LOGIN\b`, miss: "Шаблон: <code>ALTER ROLE имя LOGIN;</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => `bank_db=# ALTER ROLE ${P.U} LOGIN;\nALTER ROLE`, say: "LOGIN снова разрешает вход." } },
+
+{ id: "expire", sec: "Пользователи",
+  params: () => ({ U: pick(MYU), D: pick([30, 60, 90]) }),
+  my: { task: P => `Сделай так, чтобы пароль <span class=p>${P.U}</span> действовал <span class=p>${P.D}</span> дней`,
+        ref: P => `ALTER USER '${P.U}'@'localhost' PASSWORD EXPIRE INTERVAL ${P.D} DAY;`, hint: "ALTER USER ... PASSWORD EXPIRE INTERVAL N DAY;",
+        steps: [ { re: P => r`ALTER\s+USER\s+${mu(P.U)}\s+PASSWORD\s+EXPIRE\s+INTERVAL\s+\d+\s+DAY\b`, miss: "Шаблон: <code>ALTER USER 'имя'@'localhost' PASSWORD EXPIRE INTERVAL 90 DAY;</code>" } ],
+        traps: [ noHostMy("U", P => `ERROR 1396 (HY000): Operation ALTER USER failed for '${P.U}'@'%'`), pgSyntaxInMy ],
+        out: P => `mysql> ALTER USER '${P.U}'@'localhost' PASSWORD EXPIRE INTERVAL ${P.D} DAY;\n${OKQ}`,
+        say: "Через N дней MySQL заставит сменить пароль. Политика смены паролей — требование безопасности." },
+  pg: { task: P => `Сделай так, чтобы пароль <span class=p>${P.U}</span> действовал до <span class=p>2027-06-30</span>`,
+        ref: P => `ALTER ROLE ${P.U} VALID UNTIL '2027-06-30';`, hint: "ALTER ROLE имя VALID UNTIL 'дата';",
+        steps: [ { re: P => r`ALTER\s+(ROLE|USER)\s+${pid(P.U)}\s+(WITH\s+)?VALID\s+UNTIL\s+'[^']+'`, miss: "Шаблон: <code>ALTER ROLE имя VALID UNTIL '2027-06-30';</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_expire", [["teller", "U"]])(P), say: "После этой даты пароль перестаёт приниматься." } },
+
+{ id: "ssl", sec: "Пользователи",
+  params: () => ({ U: pick(MYU) }),
+  my: { task: P => `Разреши пользователю <span class=p>${P.U}</span> входить только по SSL`,
+        ref: P => `ALTER USER '${P.U}'@'localhost' REQUIRE SSL;`, hint: "ALTER USER ... REQUIRE SSL;",
+        steps: [ { re: P => r`ALTER\s+USER\s+${mu(P.U)}\s+REQUIRE\s+(SSL|X509)\b`, miss: "Шаблон: <code>ALTER USER 'имя'@'localhost' REQUIRE SSL;</code>" } ],
+        traps: [ noHostMy("U", P => `ERROR 1396 (HY000): Operation ALTER USER failed for '${P.U}'@'%'`), pgSyntaxInMy ],
+        out: P => sub("my_ssl", [["teller", "U"]])(P) + `\n\nPS> mysql -u ${P.U} -p --ssl-mode=DISABLED\nERROR 1045 (28000): Access denied for user '${P.U}'@'localhost' (using password: YES)`,
+        say: "REQUIRE SSL запрещает вход без шифрования — пароль и данные не идут по сети открытым текстом." },
+  pg: { task: P => `Разреши пользователю <span class=p>${P.U}</span> подключаться к bank_db только по SSL (что написать в pg_hba.conf и как применить)`,
+        ref: P => `hostssl  bank_db  ${P.U}  0.0.0.0/0  scram-sha-256\nSELECT pg_reload_conf();`, semi: false,
+        hint: "В pg_hba.conf строка начинается с типа подключения <code>hostssl</code>; потом перечитать конфиг функцией pg_reload_conf()",
+        steps: [ { re: P => r`hostssl\s+bank_db\s+${P.U}\s+\S+\s+(scram-sha-256|md5)`, miss: "Строка pg_hba.conf: <code>hostssl bank_db имя 0.0.0.0/0 scram-sha-256</code>" },
+                 { re: r`pg_reload_conf\s*\(\s*\)|pg_ctl\s+reload`, miss: "После правки файла его надо перечитать: <code>SELECT pg_reload_conf();</code>" } ],
+        traps: [ { re: r`REQUIRE\s+SSL`, st: "bad", msg: "REQUIRE SSL — это MySQL. В PostgreSQL SSL задаётся в pg_hba.conf строкой hostssl." } ],
+        out: () => "bank_db=# SELECT pg_reload_conf();\n pg_reload_conf \n----------------\n t\n(1 row)",
+        say: "hostssl — правило срабатывает только для SSL-подключений. Строки host для этого пользователя нужно убрать, иначе он войдёт и без SSL (pg_hba читается сверху вниз)." } },
+
+{ id: "drop_user", sec: "Пользователи",
+  params: () => ({ N: "operator" }),
+  my: { task: () => `Удали пользователя <span class=p>operator</span> (у него есть право SELECT на accounts)`,
+        ref: () => `DROP USER 'operator'@'localhost';`, hint: "DROP USER 'имя'@'localhost';",
+        steps: [ { re: r`DROP\s+USER\s+(IF\s+EXISTS\s+)?${mu("operator")}`, miss: "Шаблон: <code>DROP USER 'operator'@'localhost';</code>" } ],
+        traps: [ noHostMy(() => "operator", () => "mysql> DROP USER 'operator';\nERROR 1396 (HY000): Operation DROP USER failed for 'operator'@'%'"), pgSyntaxInMy ],
+        out: () => OUT.my_drop, say: "В MySQL DROP USER сразу удаляет пользователя вместе со всеми его правами." },
+  pg: { task: () => `Удали пользователя <span class=p>operator</span> (у него есть право SELECT на accounts)`,
+        ref: () => `DROP OWNED BY operator;\nDROP ROLE operator;`, hint: "В PostgreSQL сначала убирают всё, что принадлежит/выдано роли (DROP OWNED BY), потом DROP ROLE",
+        steps: [ { re: r`DROP\s+(ROLE|USER)\s+(IF\s+EXISTS\s+)?"?operator"?`, miss: "В конце нужно <code>DROP ROLE operator;</code>" },
+                 { re: r`DROP\s+OWNED\s+BY\s+"?operator"?|REVOKE\s+.+\s+FROM\s+"?operator"?`,
+                   miss: "Одного DROP ROLE мало: у роли есть права, PostgreSQL не даст её удалить. Сначала <code>DROP OWNED BY operator;</code>",
+                   out: () => "bank_db=# DROP ROLE operator;\nОШИБКА:  роль \"operator\" нельзя удалить, так как есть зависящие от неё объекты\nDETAIL:  права доступа к объекту таблица accounts" } ],
+        traps: [ mySyntaxInPg ],
+        out: () => OUT.pg_drop, say: "DROP OWNED BY снимает права роли и удаляет её объекты в текущей базе, после этого DROP ROLE проходит." } },
+
+// ================================================================== ПРИВИЛЕГИИ
+{ id: "grant", sec: "Привилегии",
+  params: () => ({ U: pick(MYU.slice(0, 3)), PR: pick(["SELECT", "INSERT", "UPDATE", "DELETE", "SELECT, INSERT", "SELECT, UPDATE"]), T: pick(["accounts", "clients"]) }),
+  my: { task: P => `Дай пользователю <span class=p>${P.U}</span> право <span class=p>${P.PR}</span> на таблицу <span class=p>${P.T}</span>`,
+        ref: P => `GRANT ${P.PR} ON bank_db.${P.T} TO '${P.U}'@'localhost';`, hint: "GRANT права ON bank_db.таблица TO 'имя'@'localhost';",
+        steps: [ { re: P => r`GRANT\s+.+\s+ON\s+(TABLE\s+)?${mt(P.T)}\s+TO\s+${mu(P.U)}`, miss: "Шаблон: <code>GRANT права ON bank_db.таблица TO 'имя'@'localhost';</code>" },
+                 { fn: (n, P) => { const m = n.match(/GRANT\s+(.+?)\s+ON\s/i); return m && setEq(m[1], P.PR); }, miss: P => `Список прав не тот: нужно ровно <code>${P.PR}</code>.` } ],
+        traps: [ noHostMy("U", P => `mysql> GRANT ${P.PR} ON bank_db.${P.T} TO '${P.U}';\nERROR 1410 (42000): You are not allowed to create a user with GRANT`), pgSyntaxInMy,
+                 { re: r`GRANT\s+ALL`, st: "bad", msg: "ALL — это слишком много (нарушение принципа наименьших привилегий). Выдай только то, что просят." } ],
+        out: P => `mysql> GRANT ${P.PR} ON bank_db.${P.T} TO '${P.U}'@'localhost';\n${OKQ}`,
+        say: "Выдаю только нужное право на конкретную таблицу — принцип наименьших привилегий. Проверка: SHOW GRANTS FOR 'имя'@'localhost';" },
+  pg: { task: P => `Дай пользователю <span class=p>${P.U}</span> право <span class=p>${P.PR}</span> на таблицу <span class=p>${P.T}</span>`,
+        ref: P => `GRANT ${P.PR} ON ${P.T} TO ${P.U};`, hint: "GRANT права ON таблица TO имя;",
+        steps: [ { re: P => r`GRANT\s+.+\s+ON\s+(TABLE\s+)?(public\.)?${pid(P.T)}\s+TO\s+${pid(P.U)}\b`, miss: "Шаблон: <code>GRANT права ON таблица TO имя;</code>" },
+                 { fn: (n, P) => { const m = n.match(/GRANT\s+(.+?)\s+ON\s/i); return m && setEq(m[1], P.PR); }, miss: P => `Список прав не тот: нужно ровно <code>${P.PR}</code>.` } ],
+        traps: [ mySyntaxInPg, { re: r`GRANT\s+ALL`, st: "bad", msg: "ALL — слишком много. Выдай только то, что просят." } ],
+        out: P => `bank_db=# GRANT ${P.PR} ON ${P.T} TO ${P.U};\nGRANT`,
+        say: "Выдаю только нужное право. Проверка: \\dp таблица." } },
+
+{ id: "revoke", sec: "Привилегии",
+  params: () => ({ U: "teller", PR: pick(["UPDATE", "SELECT"]), T: "confidential_info" }),
+  my: { task: P => `Забери у <span class=p>${P.U}</span> право <span class=p>${P.PR}</span> на таблицу <span class=p>${P.T}</span>`,
+        ref: P => `REVOKE ${P.PR} ON bank_db.${P.T} FROM '${P.U}'@'localhost';`, hint: "REVOKE право ON bank_db.таблица FROM 'имя'@'localhost';",
+        steps: [ { re: P => r`REVOKE\s+.+\s+ON\s+(TABLE\s+)?${mt(P.T)}\s+FROM\s+${mu(P.U)}`, miss: "Шаблон: <code>REVOKE право ON bank_db.таблица FROM 'имя'@'localhost';</code>" },
+                 { fn: (n, P) => { const m = n.match(/REVOKE\s+(.+?)\s+ON\s/i); return m && setEq(m[1], P.PR); }, miss: P => `Забрать нужно именно <code>${P.PR}</code>.` } ],
+        traps: [ noHostMy("U", P => `mysql> REVOKE ${P.PR} ON bank_db.${P.T} FROM '${P.U}';\nERROR 1147 (42000): There is no such grant defined for user '${P.U}' on host '%' on table '${P.T}'`), pgSyntaxInMy,
+                 { re: r`REVOKE\s+.+\s+TO\s`, st: "bad", msg: "У REVOKE — <b>FROM</b>, не TO. (GRANT ... TO, REVOKE ... FROM)" } ],
+        out: P => `mysql> REVOKE ${P.PR} ON bank_db.${P.T} FROM '${P.U}'@'localhost';\n${OKQ}`,
+        say: "REVOKE забирает право. Ловушка: если такое же право приходит через роль, оно останется — проверяю SHOW GRANTS ... USING роль." },
+  pg: { task: P => `Забери у <span class=p>${P.U}</span> право <span class=p>${P.PR}</span> на таблицу <span class=p>${P.T}</span>`,
+        ref: P => `REVOKE ${P.PR} ON ${P.T} FROM ${P.U};`, hint: "REVOKE право ON таблица FROM имя;",
+        steps: [ { re: P => r`REVOKE\s+.+\s+ON\s+(TABLE\s+)?(public\.)?${pid(P.T)}\s+FROM\s+${pid(P.U)}\b`, miss: "Шаблон: <code>REVOKE право ON таблица FROM имя;</code>" },
+                 { fn: (n, P) => { const m = n.match(/REVOKE\s+(.+?)\s+ON\s/i); return m && setEq(m[1], P.PR); }, miss: P => `Забрать нужно именно <code>${P.PR}</code>.` } ],
+        traps: [ mySyntaxInPg, { re: r`REVOKE\s+.+\s+TO\s`, st: "bad", msg: "У REVOKE — <b>FROM</b>, не TO." } ],
+        out: P => `bank_db=# REVOKE ${P.PR} ON ${P.T} FROM ${P.U};\nREVOKE`,
+        say: "REVOKE забирает право. Внимание: PostgreSQL молча ничего не делает, если такого права не было, поэтому проверяю \\dp." } },
+
+{ id: "revoke_role", sec: "Привилегии",
+  my: { task: () => `Ты сделал <code>REVOKE UPDATE ON bank_db.accounts FROM 'teller'@'localhost';</code>, а teller всё равно может менять accounts. Почини.`,
+        ref: () => `REVOKE UPDATE ON bank_db.accounts FROM 'bank_staff_role';`,
+        hint: "Посмотри SHOW GRANTS FOR 'teller'@'localhost' — у него есть роль <code>bank_staff_role</code>, и право UPDATE приходит через неё",
+        steps: [ { fn: n => rx(r`REVOKE\s+(UPDATE|ALL(\s+PRIVILEGES)?)\s+ON\s+${mt("accounts")}\s+FROM\s+${Q}bank_staff_role${Q}`).test(n) || rx(r`REVOKE\s+${Q}bank_staff_role${Q}(\s*@\s*${Q}%${Q})?\s+FROM\s+${mu("teller")}`).test(n),
+                   miss: "Право UPDATE приходит через роль <code>bank_staff_role</code>. Забери его у роли (или забери роль у teller)." } ],
+        out: () => OUT.my_revrole + "\n\nmysql> SHOW GRANTS FOR 'teller'@'localhost' USING 'bank_staff_role';\n... GRANT SELECT ON `bank_db`.`accounts` TO `teller`@`localhost` ...",
+        say: "Права в MySQL складываются из прямых и полученных через роль. Если забрать только прямое, право через роль остаётся. Поэтому забираю у роли (это затронет всех, у кого она есть) или забираю саму роль: REVOKE 'bank_staff_role' FROM 'teller'@'localhost';" } },
+
+{ id: "revoke_all", sec: "Привилегии",
+  params: () => ({ U: "client_user", T: "confidential_info" }),
+  my: { task: () => `Забери у <span class=p>teller</span> <b>все</b> права на таблицу <span class=p>confidential_info</span>`,
+        ref: () => `REVOKE ALL PRIVILEGES ON bank_db.confidential_info FROM 'teller'@'localhost';`, hint: "REVOKE ALL PRIVILEGES ON ... FROM ...;",
+        steps: [ { re: r`REVOKE\s+ALL(\s+PRIVILEGES)?\s+ON\s+${mt("confidential_info")}\s+FROM\s+${mu("teller")}`, miss: "Шаблон: <code>REVOKE ALL PRIVILEGES ON bank_db.confidential_info FROM 'teller'@'localhost';</code>" } ],
+        traps: [ noHostMy(() => "teller", () => "ERROR 1147 (42000): There is no such grant defined for user 'teller' on host '%' on table 'confidential_info'"), pgSyntaxInMy ],
+        out: () => OUT.my_revall, say: "ALL PRIVILEGES — снимаю все права на эту таблицу разом." },
+  pg: { task: () => `У напарника <span class=p>client_user</span> лишне видит <span class=p>confidential_info</span>. Забери у него все права на эту таблицу.`,
+        ref: () => `REVOKE ALL ON confidential_info FROM client_user;`, hint: "REVOKE ALL ON таблица FROM имя;",
+        steps: [ { re: r`REVOKE\s+ALL(\s+PRIVILEGES)?\s+ON\s+(TABLE\s+)?(public\.)?"?confidential_info"?\s+FROM\s+"?client_user"?`, miss: "Шаблон: <code>REVOKE ALL ON confidential_info FROM client_user;</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: () => OUT.pg_revall, say: "Клиенту не нужен доступ к конфиденциальным данным — убираю. Чтобы это не вернулось для новых таблиц, ещё правлю ALTER DEFAULT PRIVILEGES." } },
+
+{ id: "column", sec: "Привилегии",
+  params: () => ({ U: pick(["client_user", "cashier"]) }),
+  my: { task: P => `Дай <span class=p>${P.U}</span> право читать в таблице <span class=p>clients</span> только столбцы <span class=p>id</span> и <span class=p>full_name</span>`,
+        ref: P => `GRANT SELECT (id, full_name) ON bank_db.clients TO '${P.U}'@'localhost';`, hint: "GRANT SELECT (столбец1, столбец2) ON таблица TO ...;",
+        steps: [ { fn: (n, P) => { const m = n.match(rx(r`GRANT\s+SELECT\s*\(([^)]+)\)\s+ON\s+(TABLE\s+)?${mt("clients")}\s+TO\s+${mu(P.U)}`)); return m && setEq(m[1], "id, full_name"); },
+                   miss: "Шаблон: <code>GRANT SELECT (id, full_name) ON bank_db.clients TO 'имя'@'localhost';</code>" } ],
+        traps: [ noHostMy("U", P => "ERROR 1410 (42000): You are not allowed to create a user with GRANT"), pgSyntaxInMy ],
+        out: P => sub("my_column", [["client_user", "U"]])(P) + `\n\n-- под ${P.U}:\nmysql> SELECT * FROM clients;\nERROR 1143 (42000): SELECT command denied to user '${P.U}'@'localhost' for column 'phone' in table 'clients'`,
+        say: "Права на столбцы: телефон и номер карты пользователь не увидит. SELECT * выдаст ошибку, работает только SELECT id, full_name." },
+  pg: { task: P => `Дай <span class=p>${P.U}</span> право читать в таблице <span class=p>clients</span> только столбцы <span class=p>id</span> и <span class=p>full_name</span>`,
+        ref: P => `GRANT SELECT (id, full_name) ON clients TO ${P.U};`, hint: "GRANT SELECT (столбец1, столбец2) ON таблица TO имя;",
+        steps: [ { fn: (n, P) => { const m = n.match(rx(r`GRANT\s+SELECT\s*\(([^)]+)\)\s+ON\s+(TABLE\s+)?(public\.)?"?clients"?\s+TO\s+${pid(P.U)}\b`)); return m && setEq(m[1], "id, full_name"); },
+                   miss: "Шаблон: <code>GRANT SELECT (id, full_name) ON clients TO имя;</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_column", [["client_user", "U"]])(P) + `\n\n-- под ${P.U}:\nbank_db=> SELECT * FROM clients;\nОШИБКА:  нет доступа к таблице clients`,
+        say: "Права на отдельные столбцы: SELECT * не сработает, только SELECT id, full_name." } },
+
+{ id: "grant_option", sec: "Привилегии",
+  params: () => ({ U: pick(["teller", "cashier"]) }),
+  my: { task: P => `Дай <span class=p>${P.U}</span> SELECT на <span class=p>clients</span> с правом передавать это право другим`,
+        ref: P => `GRANT SELECT ON bank_db.clients TO '${P.U}'@'localhost' WITH GRANT OPTION;`, hint: "В конце GRANT добавляется WITH GRANT OPTION",
+        steps: [ { re: P => r`GRANT\s+SELECT\s+ON\s+${mt("clients")}\s+TO\s+${mu(P.U)}`, miss: "Начало: <code>GRANT SELECT ON bank_db.clients TO 'имя'@'localhost'</code>" },
+                 { re: r`WITH\s+GRANT\s+OPTION`, miss: "Право передавать дальше — <code>WITH GRANT OPTION</code>." } ],
+        traps: [ noHostMy("U", () => "ERROR 1410 (42000): You are not allowed to create a user with GRANT"), pgSyntaxInMy ],
+        out: P => sub("my_gopt", [["teller", "U"]])(P),
+        say: "WITH GRANT OPTION — пользователь сможет сам выдавать это право. Опасно, выдаю только доверенным. Забрать: REVOKE GRANT OPTION ON bank_db.clients FROM ...;" },
+  pg: { task: P => `Дай <span class=p>${P.U}</span> SELECT на <span class=p>clients</span> с правом передавать это право другим`,
+        ref: P => `GRANT SELECT ON clients TO ${P.U} WITH GRANT OPTION;`, hint: "В конце GRANT добавляется WITH GRANT OPTION",
+        steps: [ { re: P => r`GRANT\s+SELECT\s+ON\s+(TABLE\s+)?(public\.)?"?clients"?\s+TO\s+${pid(P.U)}\b`, miss: "Начало: <code>GRANT SELECT ON clients TO имя</code>" },
+                 { re: r`WITH\s+GRANT\s+OPTION`, miss: "Право передавать дальше — <code>WITH GRANT OPTION</code>." } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_gopt", [["teller", "U"]])(P),
+        say: "В \\dp появится звёздочка: r* — право с возможностью передачи. Забрать: REVOKE GRANT OPTION FOR SELECT ON clients FROM имя;" } },
+
+{ id: "role", sec: "Привилегии",
+  params: () => ({ U: pick(["teller", "cashier"]) }),
+  my: { task: P => `Создай роль <span class=p>auditor_role</span>, дай ей SELECT на <span class=p>security_events</span> и назначь её пользователю <span class=p>${P.U}</span>`,
+        ref: P => `CREATE ROLE 'auditor_role';\nGRANT SELECT ON bank_db.security_events TO 'auditor_role';\nGRANT 'auditor_role' TO '${P.U}'@'localhost';\nSET DEFAULT ROLE ALL TO '${P.U}'@'localhost';`,
+        hint: "4 команды: CREATE ROLE → GRANT право TO роль → GRANT роль TO пользователь → SET DEFAULT ROLE ALL TO пользователь",
+        steps: [ { re: r`CREATE\s+ROLE\s+(IF\s+NOT\s+EXISTS\s+)?${Q}auditor_role${Q}`, miss: "1) <code>CREATE ROLE 'auditor_role';</code>" },
+                 { re: r`GRANT\s+SELECT\s+ON\s+${mt("security_events")}\s+TO\s+${Q}auditor_role${Q}`, miss: "2) <code>GRANT SELECT ON bank_db.security_events TO 'auditor_role';</code>" },
+                 { re: P => r`GRANT\s+${Q}auditor_role${Q}\s+TO\s+${mu(P.U)}`, miss: "3) <code>GRANT 'auditor_role' TO 'имя'@'localhost';</code>" } ],
+        traps: [ pgSyntaxInMy ],
+        warns: [ { fn: n => !/SET\s+DEFAULT\s+ROLE/i.test(n), msg: "Роль назначена, но в MySQL она <b>не активна при входе</b>, пока не сделать <code>SET DEFAULT ROLE ALL TO 'имя'@'localhost';</code> Без этого пользователь права роли не получит." } ],
+        out: P => sub("my_role", [["operator", "U"]])(P),
+        say: "Роль — набор прав. Даю права роли, а роль — людям: проще управлять. В MySQL роль надо активировать через SET DEFAULT ROLE." },
+  pg: { task: P => `Создай роль <span class=p>auditor_role</span>, дай ей SELECT на <span class=p>security_events</span> и назначь её пользователю <span class=p>${P.U}</span>`,
+        ref: P => `CREATE ROLE auditor_role NOLOGIN;\nGRANT SELECT ON security_events TO auditor_role;\nGRANT auditor_role TO ${P.U};`,
+        hint: "3 команды: CREATE ROLE → GRANT право TO роль → GRANT роль TO пользователь",
+        steps: [ { re: r`CREATE\s+ROLE\s+"?auditor_role"?`, miss: "1) <code>CREATE ROLE auditor_role NOLOGIN;</code>" },
+                 { re: r`GRANT\s+SELECT\s+ON\s+(TABLE\s+)?(public\.)?"?security_events"?\s+TO\s+"?auditor_role"?`, miss: "2) <code>GRANT SELECT ON security_events TO auditor_role;</code>" },
+                 { re: P => r`GRANT\s+"?auditor_role"?\s+TO\s+${pid(P.U)}\b`, miss: "3) <code>GRANT auditor_role TO имя;</code>" } ],
+        traps: [ mySyntaxInPg ],
+        out: P => sub("pg_role", [["operator", "U"]])(P),
+        say: "Роль группирует права. В PostgreSQL права роли наследуются сразу (INHERIT по умолчанию)." } },
+
+{ id: "view", sec: "Привилегии",
+  both: { task: () => `Создай представление <span class=p>accounts_public</span> только со столбцами <span class=p>id, owner</span> из accounts и дай <span class=p>client_user</span> читать его`,
+        ref: (P, db) => db === "my" ? `CREATE VIEW accounts_public AS SELECT id, owner FROM accounts;\nGRANT SELECT ON bank_db.accounts_public TO 'client_user'@'localhost';`
+                               : `CREATE VIEW accounts_public AS SELECT id, owner FROM accounts;\nGRANT SELECT ON accounts_public TO client_user;`,
+        hint: "CREATE VIEW имя AS SELECT ...; потом GRANT SELECT ON имя_представления TO ...",
+        steps: [ { re: r`CREATE\s+(OR\s+REPLACE\s+)?VIEW\s+${mt("accounts_public")}\s+AS\s+SELECT\s+id\s*,\s*owner\s+FROM\s+${mt("accounts")}`, miss: "1) <code>CREATE VIEW accounts_public AS SELECT id, owner FROM accounts;</code>" },
+                 { dbre: { my: r`GRANT\s+SELECT\s+ON\s+${mt("accounts_public")}\s+TO\s+${mu("client_user")}`, pg: r`GRANT\s+SELECT\s+ON\s+(TABLE\s+)?"?accounts_public"?\s+TO\s+"?client_user"?` },
+                   miss: "2) Выдай право на <b>представление</b>, а не на таблицу: <code>GRANT SELECT ON accounts_public TO ...</code>" } ],
+        out: (P, db) => OUT[db + "_view"],
+        say: "Представление скрывает баланс: клиент видит только id и owner, а к самой таблице доступа не получает." } },
+
+// ================================================================== ДАННЫЕ
+{ id: "update", sec: "Данные",
+  params: () => ({ ID: pick([1, 2, 3]), S: pick([5000, 10000, 25000]) }),
+  both: { task: P => `Увеличь баланс счёта <span class=p>id = ${P.ID}</span> на <span class=p>${P.S}</span>`,
+        ref: P => `UPDATE accounts SET balance = balance + ${P.S} WHERE id = ${P.ID};`, hint: "UPDATE таблица SET столбец = столбец + N WHERE id = ...;",
+        steps: [ { re: r`UPDATE\s+${mt("accounts")}\s+SET\s+balance\s*=`, miss: "Начало: <code>UPDATE accounts SET balance = ...</code>" },
+                 { re: P => r`balance\s*=\s*balance\s*\+\s*${P.S}\b`, miss: P => `Нужно прибавить к текущему: <code>balance = balance + ${P.S}</code>` },
+                 { re: P => r`WHERE\s+id\s*=\s*'?${P.ID}\b`, miss: P => `Условие: <code>WHERE id = ${P.ID}</code>` } ],
+        traps: [ { fn: n => /UPDATE\s/i.test(n) && !/\bWHERE\b/i.test(n), st: "bad", msg: "<b>Опасно!</b> Без WHERE поменяются <b>все</b> счета.",
+                   out: (P, db) => db === "my" ? `Query OK, 3 rows affected (0.00 sec)\nRows matched: 3  Changed: 3  Warnings: 0` : `UPDATE 3` },
+                 { re: P => r`balance\s*=\s*${P.S}\b`, st: "bad", msg: "Так баланс <b>станет</b> равен этой сумме, а надо прибавить: <code>balance = balance + N</code>." } ],
+        out: (P, db) => db === "my" ? `mysql> UPDATE accounts SET balance = balance + ${P.S} WHERE id = ${P.ID};\nQuery OK, 1 row affected (0.00 sec)\nRows matched: 1  Changed: 1  Warnings: 0`
+                                     : `bank_db=# UPDATE accounts SET balance = balance + ${P.S} WHERE id = ${P.ID};\nUPDATE 1`,
+        say: "WHERE обязателен — иначе изменятся все строки. Изменение попадёт в журнал security_events через триггер." } },
+
+{ id: "insert", sec: "Данные",
+  both: { task: () => `Добавь счёт: id <span class=p>4</span>, владелец <span class=p>Arman Tokhtarov</span>, баланс <span class=p>50000</span>`,
+        ref: () => `INSERT INTO accounts VALUES (4, 'Arman Tokhtarov', 50000.00);`, hint: "INSERT INTO таблица VALUES (значения через запятую);  строки — в одинарных кавычках",
+        steps: [ { re: r`INSERT\s+INTO\s+${mt("accounts")}\s*(\([^)]*\)\s*)?VALUES\s*\(`, miss: "Начало: <code>INSERT INTO accounts VALUES (...)</code>" },
+                 { re: r`\(\s*4\s*,\s*'Arman Tokhtarov'\s*,\s*50000(\.0+)?\s*\)`, miss: "Значения: <code>(4, 'Arman Tokhtarov', 50000)</code> — текст в одинарных кавычках." } ],
+        traps: [ { re: r`"Arman Tokhtarov"`, st: "bad", msg: "Текст пишут в <b>одинарных</b> кавычках. В PostgreSQL двойные — это имя столбца, будет ошибка." } ],
+        out: (P, db) => OUT[db + "_insert"], say: "Вставка одной строки; столбцы идут в порядке таблицы: id, owner, balance." } },
+
+{ id: "delete", sec: "Данные",
+  my: { task: () => `Удали счёт <span class=p>Aidos Sarsenov</span> (id = 1). Учти: на него ссылается таблица <span class=p>transactions</span>`,
+        ref: () => `START TRANSACTION;\nDELETE FROM transactions WHERE acc_id = 1;\nDELETE FROM accounts WHERE id = 1;\nCOMMIT;`,
+        hint: "Сначала удали связанные строки из transactions (acc_id = 1), потом сам счёт. Лучше в одной транзакции",
+        steps: [ { re: r`DELETE\s+FROM\s+${mt("transactions")}\s+WHERE\s+acc_id\s*=\s*1\b`, miss: "Сначала нужно удалить операции этого счёта: <code>DELETE FROM transactions WHERE acc_id = 1;</code>", out: () => OUT.my_err_fk },
+                 { re: r`DELETE\s+FROM\s+${mt("accounts")}\s+WHERE\s+(id\s*=\s*1\b|owner\s*=\s*'Aidos Sarsenov')`, miss: "Потом сам счёт: <code>DELETE FROM accounts WHERE id = 1;</code>" },
+                 { fn: n => n.search(/DELETE\s+FROM\s+\S*transactions/i) < n.search(/DELETE\s+FROM\s+\S*accounts/i), miss: "Порядок важен: сначала transactions, потом accounts.", out: () => OUT.my_err_fk } ],
+        traps: [ { fn: n => /DELETE\s+FROM/i.test(n) && n.split(/;/).some(s => /DELETE\s+FROM/i.test(s) && !/\bWHERE\b/i.test(s)), st: "bad", msg: "<b>Опасно!</b> DELETE без WHERE удалит <b>всю</b> таблицу." } ],
+        warns: [ { fn: n => !/START\s+TRANSACTION|BEGIN/i.test(n), msg: "Работает, но лучше обернуть в <code>START TRANSACTION; ... COMMIT;</code> — чтобы не осталось половины удаления и можно было сделать ROLLBACK." } ],
+        out: () => OUT.my_delete,
+        say: "Внешний ключ не даёт удалить счёт, у которого есть операции (ERROR 1451) — это защита целостности. Удаляю сначала операции, потом счёт, всё в одной транзакции." },
+  pg: { task: () => `Удали счёт <span class=p>Aidos Sarsenov</span> (id = 1)`,
+        ref: () => `DELETE FROM accounts WHERE id = 1;`, hint: "DELETE FROM таблица WHERE условие;",
+        steps: [ { re: r`DELETE\s+FROM\s+(public\.)?"?accounts"?\s+WHERE\s+(id\s*=\s*1\b|owner\s*=\s*'Aidos Sarsenov')`, miss: "Шаблон: <code>DELETE FROM accounts WHERE id = 1;</code>" } ],
+        traps: [ { fn: n => /DELETE\s+FROM/i.test(n) && !/\bWHERE\b/i.test(n), st: "bad", msg: "<b>Опасно!</b> Без WHERE удалятся все счета.", out: () => "DELETE 3" } ],
+        out: () => OUT.pg_delete, say: "DELETE с WHERE удаляет одну строку; триггер запишет удаление в security_events." } },
+
+{ id: "txn", sec: "Данные",
+  params: () => ({ A: 2, B: 3, S: pick([10000, 50000]) }),
+  both: { task: P => `Переведи <span class=p>${P.S}</span> со счёта <span class=p>id = ${P.A}</span> на счёт <span class=p>id = ${P.B}</span> одной транзакцией`,
+        ref: (P, db) => `${db === "my" ? "START TRANSACTION" : "BEGIN"};\nUPDATE accounts SET balance = balance - ${P.S} WHERE id = ${P.A};\nUPDATE accounts SET balance = balance + ${P.S} WHERE id = ${P.B};\nCOMMIT;`,
+        hint: "START TRANSACTION (или BEGIN) → UPDATE минус у одного → UPDATE плюс у другого → COMMIT",
+        steps: [ { re: r`^(START\s+TRANSACTION|BEGIN)\b`, miss: "Начни с <code>START TRANSACTION;</code> (или <code>BEGIN;</code>)." },
+                 { re: P => r`balance\s*=\s*balance\s*-\s*${P.S}\s+WHERE\s+id\s*=\s*${P.A}\b`, miss: P => `Списание: <code>UPDATE accounts SET balance = balance - ${P.S} WHERE id = ${P.A};</code>` },
+                 { re: P => r`balance\s*=\s*balance\s*\+\s*${P.S}\s+WHERE\s+id\s*=\s*${P.B}\b`, miss: P => `Зачисление: <code>UPDATE accounts SET balance = balance + ${P.S} WHERE id = ${P.B};</code>` },
+                 { re: r`(COMMIT|ROLLBACK)\s*;?\s*$`, miss: "В конце <code>COMMIT;</code> — иначе изменения не сохранятся." } ],
+        out: (P, db) => sub(db + "_txn", [["10000", "S"]])(P),
+        say: "Транзакция — всё или ничего (атомарность): если вторая операция упадёт, ROLLBACK вернёт деньги. Пока нет COMMIT, другие сессии изменений не видят." } },
+
+{ id: "audit", sec: "Данные",
+  both: { task: () => "Покажи 3 последние записи журнала аудита <span class=p>security_events</span>",
+        ref: () => `SELECT * FROM security_events ORDER BY id DESC LIMIT 3;`, hint: "SELECT ... ORDER BY id DESC LIMIT 3;",
+        steps: [ { re: r`SELECT\s+.+\s+FROM\s+${mt("security_events")}`, miss: "Нужен SELECT из <code>security_events</code>." },
+                 { re: r`ORDER\s+BY\s+(id|event_time)\s+DESC`, miss: "Последние — значит сортировка по убыванию: <code>ORDER BY id DESC</code>." },
+                 { re: r`LIMIT\s+3\b`, miss: "Ограничь тремя строками: <code>LIMIT 3</code>." } ],
+        out: (P, db) => OUT[db + "_events"], outNote: "Сначала сделан UPDATE, чтобы в журнале появилась запись от триггера.",
+        say: "Триггер на accounts пишет в security_events, кто и какую строку изменил. Это аудит — можно найти, кто менял данные." } },
+
+// ================================================================== ЗАЩИТА
+{ id: "sqli", sec: "Защита данных",
+  my: { task: () => "Покажи защиту от SQL-инъекции: проверь логин через <b>подготовленный запрос</b> к employee_logins (username = 'admin', пароль-инъекция <code>' OR '1'='1</code>)",
+        ref: () => `PREPARE stmt FROM 'SELECT id, username FROM employee_logins WHERE username = ? AND password = ?';\nSET @u = 'admin';\nSET @p = "' OR '1'='1";\nEXECUTE stmt USING @u, @p;`,
+        hint: "PREPARE имя FROM 'запрос с ? вместо значений'; SET @переменные; EXECUTE имя USING @u, @p;",
+        steps: [ { re: r`PREPARE\s+\w+\s+FROM\s+'[^']*employee_logins[^']*\?[^']*\?[^']*'`, miss: "1) <code>PREPARE stmt FROM 'SELECT ... WHERE username = ? AND password = ?';</code> — значения заменены на <b>?</b>" },
+                 { re: r`EXECUTE\s+\w+\s+USING\s+@\w+\s*,\s*@\w+`, miss: "2) Значения подставляются отдельно: <code>EXECUTE stmt USING @u, @p;</code>" } ],
+        traps: [ { re: r`CONCAT\s*\(`, st: "bad", msg: "CONCAT склеивает строку запроса с вводом пользователя — <b>это и есть уязвимость</b>. Нужны плейсхолдеры <b>?</b>", out: () => OUT.my_sqli_bad },
+                 { re: r`password\s*=\s*''\s*OR`, st: "bad", msg: "Это сама инъекция, а не защита: условие OR '1'='1' всегда истинно и пускает всех.", out: () => OUT.my_sqli_bad } ],
+        out: () => OUT.my_sqli,
+        say: "В подготовленном запросе структура SQL фиксируется заранее, а ввод передаётся как данные. Строка ' OR '1'='1 ищется как пароль буквально — Empty set. С правильным паролем — 1 строка." },
+  pg: { task: () => "Покажи защиту от SQL-инъекции: проверь логин через <b>подготовленный запрос</b> к employee_logins (username = 'admin', пароль-инъекция <code>' OR '1'='1</code>)",
+        ref: () => `PREPARE login_check(text, text) AS\n  SELECT id, username FROM employee_logins WHERE username = $1 AND password = $2;\nEXECUTE login_check('admin', ''' OR ''1''=''1');`,
+        hint: "PREPARE имя(text, text) AS SELECT ... WHERE username = $1 AND password = $2;  затем EXECUTE имя('admin', '...');",
+        steps: [ { re: r`PREPARE\s+\w+\s*\(\s*\w+\s*,\s*\w+\s*\)\s+AS\s+SELECT\s+.+employee_logins.+\$1.+\$2`, miss: "1) <code>PREPARE login_check(text, text) AS SELECT ... WHERE username = $1 AND password = $2;</code>" },
+                 { re: r`EXECUTE\s+\w+\s*\(`, miss: "2) <code>EXECUTE login_check('admin', '...');</code>" } ],
+        traps: [ { re: r`\|\||CONCAT\s*\(`, st: "bad", msg: "Склейка строк (|| или CONCAT) с вводом пользователя — это и есть уязвимость. Нужны параметры $1, $2." },
+                 { re: r`password\s*=\s*''\s*OR`, st: "bad", msg: "Это сама инъекция, а не защита: OR '1'='1' всегда истинно.",
+                   out: () => "bank_db=# SELECT id, username FROM employee_logins WHERE username = 'admin' AND password = '' OR '1'='1';\n id | username \n----+----------\n  1 | admin\n  2 | teller1\n  3 | manager1\n(3 rows)" } ],
+        out: () => OUT.pg_sqli,
+        say: "Параметры $1, $2 передаются отдельно от текста запроса, поэтому ' OR '1'='1 — просто строка-пароль, 0 строк. У напарника есть уязвимая функция vuln_login — она склеивает строку." } },
+
+{ id: "sqli_demo", sec: "Защита данных",
+  both: { task: () => "Покажи саму атаку: запрос входа admin, куда вместо пароля подставили <code>' OR '1'='1</code>",
+        ref: () => `SELECT id, username FROM employee_logins WHERE username = 'admin' AND password = '' OR '1'='1';`,
+        hint: "Обычный SELECT, где после password = ' вставлено: ' OR '1'='1",
+        steps: [ { re: r`SELECT\s+.+\s+FROM\s+${mt("employee_logins")}\s+WHERE\s+.*password\s*=\s*''\s*OR\s*'1'\s*=\s*'1'`, miss: "Нужно: <code>... WHERE username = 'admin' AND password = '' OR '1'='1';</code>" } ],
+        out: (P, db) => db === "my" ? OUT.my_sqli_bad : "bank_db=# SELECT id, username FROM employee_logins WHERE username = 'admin' AND password = '' OR '1'='1';\n id | username \n----+----------\n  1 | admin\n  2 | teller1\n  3 | manager1\n(3 rows)",
+        say: "AND выполняется раньше OR, поэтому условие становится (… AND password = '') OR TRUE — всегда истина, возвращаются все пользователи. Защита — подготовленные запросы." } },
+
+{ id: "decrypt", sec: "Защита данных",
+  my: { task: () => "Расшифруй номера карт из <span class=p>clients</span> (ключ <span class=p>bank_key_2026</span>), выведи имя и карту",
+        ref: () => `SELECT full_name, CAST(AES_DECRYPT(card_number, 'bank_key_2026') AS CHAR) AS card FROM clients;`,
+        hint: "AES_DECRYPT(столбец, 'ключ'), обёрнутое в CAST(... AS CHAR)",
+        steps: [ { re: r`AES_DECRYPT\s*\(\s*card_number\s*,\s*'bank_key_2026'\s*\)`, miss: "Нужно <code>AES_DECRYPT(card_number, 'bank_key_2026')</code>." },
+                 { re: r`FROM\s+${mt("clients")}`, miss: "Из таблицы <code>clients</code>." } ],
+        traps: [ { re: r`pgp_sym_decrypt`, st: "bad", msg: "pgp_sym_decrypt — это PostgreSQL. В MySQL — AES_DECRYPT." },
+                 { re: r`'(?!bank_key_2026')[^']*'\s*\)`, st: "bad", msg: "Ключ неправильный — с другим ключом получится NULL." } ],
+        warns: [ { fn: n => !/CAST\s*\(\s*AES_DECRYPT|CONVERT\s*\(\s*AES_DECRYPT/i.test(n), msg: "Без <code>CAST(... AS CHAR)</code> клиент mysql покажет байты в виде 0x34343030... Оберни: <code>CAST(AES_DECRYPT(...) AS CHAR)</code>." } ],
+        out: () => OUT.my_decrypt,
+        say: "Номера карт хранятся зашифрованными (VARBINARY, AES). Без ключа в таблице только байты; расшифровать может только тот, кто знает ключ." },
+  pg: { task: () => "Расшифруй номера карт из <span class=p>clients</span> (ключ <span class=p>bank_key_2026</span>), выведи имя и карту",
+        ref: () => `SELECT full_name, pgp_sym_decrypt(card_number, 'bank_key_2026') AS card FROM clients;`,
+        hint: "Функция расширения pgcrypto: pgp_sym_decrypt(столбец, 'ключ')",
+        steps: [ { re: r`pgp_sym_decrypt\s*\(\s*card_number\s*,\s*'bank_key_2026'\s*\)`, miss: "Нужно <code>pgp_sym_decrypt(card_number, 'bank_key_2026')</code>." },
+                 { re: r`FROM\s+(public\.)?"?clients"?`, miss: "Из таблицы <code>clients</code>." } ],
+        traps: [ { re: r`AES_DECRYPT`, st: "bad", msg: "AES_DECRYPT — это MySQL. В PostgreSQL — pgp_sym_decrypt (pgcrypto)." },
+                 { re: r`'(?!bank_key_2026')[^']*'\s*\)`, st: "bad", msg: "Ключ неправильный — будет ошибка «Wrong key or corrupt data».", out: () => "ОШИБКА:  Wrong key or corrupt data" } ],
+        out: () => OUT.pg_decrypt, say: "Карты хранятся в bytea, зашифрованные pgp_sym_encrypt (pgcrypto). Без ключа расшифровать нельзя." } },
+
+{ id: "encrypt", sec: "Защита данных",
+  my: { task: () => "Добавь клиента: id 3, <span class=p>Erlan Bekov</span>, телефон <span class=p>+77051112233</span>, карта <span class=p>4400111122223333</span> — карту в зашифрованном виде (ключ bank_key_2026)",
+        ref: () => `INSERT INTO clients VALUES (3, 'Erlan Bekov', '+77051112233', AES_ENCRYPT('4400111122223333', 'bank_key_2026'));`,
+        hint: "INSERT INTO clients VALUES (..., AES_ENCRYPT('номер', 'ключ'));",
+        steps: [ { re: r`INSERT\s+INTO\s+${mt("clients")}`, miss: "Начало: <code>INSERT INTO clients VALUES (...)</code>" },
+                 { re: r`AES_ENCRYPT\s*\(\s*'4400111122223333'\s*,\s*'bank_key_2026'\s*\)`, miss: "Карту шифруй: <code>AES_ENCRYPT('4400111122223333', 'bank_key_2026')</code>" } ],
+        traps: [ { re: r`pgp_sym_encrypt`, st: "bad", msg: "pgp_sym_encrypt — PostgreSQL. В MySQL — AES_ENCRYPT." } ],
+        out: () => "mysql> INSERT INTO clients VALUES (3, 'Erlan Bekov', '+77051112233', AES_ENCRYPT('4400111122223333', 'bank_key_2026'));\nQuery OK, 1 row affected (0.01 sec)",
+        say: "AES_ENCRYPT шифрует номер карты; в таблице лежат только байты. Ключ нельзя хранить в той же базе." },
+  pg: { task: () => "Добавь клиента: id 3, <span class=p>Erlan Bekov</span>, телефон <span class=p>+77051112233</span>, карта <span class=p>4400111122223333</span> — карту в зашифрованном виде (ключ bank_key_2026)",
+        ref: () => `INSERT INTO clients VALUES (3, 'Erlan Bekov', '+77051112233', pgp_sym_encrypt('4400111122223333', 'bank_key_2026'));`,
+        hint: "INSERT INTO clients VALUES (..., pgp_sym_encrypt('номер', 'ключ'));",
+        steps: [ { re: r`INSERT\s+INTO\s+(public\.)?"?clients"?`, miss: "Начало: <code>INSERT INTO clients VALUES (...)</code>" },
+                 { re: r`pgp_sym_encrypt\s*\(\s*'4400111122223333'\s*,\s*'bank_key_2026'\s*\)`, miss: "Карту шифруй: <code>pgp_sym_encrypt('4400111122223333', 'bank_key_2026')</code>" } ],
+        traps: [ { re: r`AES_ENCRYPT`, st: "bad", msg: "AES_ENCRYPT — MySQL. В PostgreSQL — pgp_sym_encrypt." } ],
+        out: () => "bank_db=# INSERT INTO clients VALUES (3, 'Erlan Bekov', '+77051112233', pgp_sym_encrypt('4400111122223333', 'bank_key_2026'));\nINSERT 0 1",
+        say: "pgp_sym_encrypt (pgcrypto) — симметричное шифрование; в bytea лежит шифротекст." } },
+
+{ id: "hash", sec: "Защита данных",
+  my: { task: () => "Покажи SHA-256 хеш строки <span class=p>admin</span>",
+        ref: () => `SELECT SHA2('admin', 256);`, hint: "Функция SHA2('текст', 256)",
+        steps: [ { re: r`SELECT\s+SHA2\s*\(\s*'admin'\s*,\s*256\s*\)`, miss: "Команда: <code>SELECT SHA2('admin', 256);</code>" } ],
+        traps: [ { re: r`MD5\s*\(|SHA1\s*\(`, st: "bad", msg: "MD5/SHA1 устарели и взламываются. Нужен SHA2(..., 256)." } ],
+        out: () => OUT.my_sha,
+        say: "Хеш односторонний: из него пароль не восстановить. У напарника пароли в employee_logins лежат открытым текстом — их нужно хранить как хеш с солью." },
+  pg: { task: () => "Покажи SHA-256 хеш строки <span class=p>admin</span>",
+        ref: () => `SELECT encode(digest('admin', 'sha256'), 'hex');`, hint: "pgcrypto: digest('текст', 'sha256'), переведённый в hex функцией encode",
+        steps: [ { fn: n => /digest\s*\(\s*'admin'\s*,\s*'sha256'\s*\)/i.test(n) || /sha256\s*\(\s*'admin'/i.test(n), miss: "Команда: <code>SELECT encode(digest('admin', 'sha256'), 'hex');</code>" } ],
+        traps: [ { re: r`MD5\s*\(`, st: "bad", msg: "MD5 устарел. Нужен sha256." } ],
+        out: () => OUT.pg_sha, say: "Хеш односторонний. Для паролей лучше crypt(пароль, gen_salt('bf')) — bcrypt с солью." } },
+
+{ id: "backup", sec: "Защита данных",
+  my: { task: () => "Сделай резервную копию базы bank_db в файл (команда в PowerShell)", prompt: "PS>", semi: false,
+        ref: () => `mysqldump -u root -p bank_db --result-file=bank_db_backup.sql`,
+        hint: "mysqldump -u root -p bank_db > файл.sql  (в PowerShell 5 надёжнее --result-file=файл.sql)",
+        steps: [ { re: r`mysqldump(\.exe)?"?\s`, miss: "Нужна утилита <code>mysqldump</code>." },
+                 { re: r`-u\s*root`, miss: "Пользователь: <code>-u root</code>." },
+                 { re: r`\bbank_db\b`, miss: "Укажи базу <code>bank_db</code>." },
+                 { re: r`(>\s*\S+|--result-file=\S+|-r\s*\S+)`, miss: "Куда сохранить: <code>--result-file=bank_db_backup.sql</code> (или <code>&gt; файл.sql</code>)." } ],
+        warns: [ { re: r`>\s*\S+`, msg: "В Windows PowerShell 5 <code>&gt;</code> пишет файл в UTF-16 — восстановить его потом сложно. Надёжнее <code>--result-file=файл.sql</code>." } ],
+        out: () => "PS> mysqldump -u root -p bank_db --result-file=bank_db_backup.sql\nEnter password: ********************\nPS>",
+        say: "mysqldump выгружает структуру и данные в SQL-файл. Восстановление: mysql -u root -p bank_db -e \"source bank_db_backup.sql\"." },
+  pg: { task: () => "Сделай резервную копию базы bank_db в файл (команда в PowerShell)", prompt: "PS>", semi: false,
+        ref: () => `pg_dump -U postgres -d bank_db -F c -f bank_db_backup.dump`,
+        hint: "pg_dump -U postgres -d bank_db -F c -f файл.dump",
+        steps: [ { re: r`pg_dump(\.exe)?"?\s`, miss: "Нужна утилита <code>pg_dump</code>." },
+                 { re: r`-U\s*postgres`, miss: "Пользователь: <code>-U postgres</code>." },
+                 { re: r`\bbank_db\b`, miss: "Укажи базу <code>bank_db</code>." },
+                 { re: r`(-f\s*\S+|--file=\S+|>\s*\S+)`, miss: "Куда сохранить: <code>-f bank_db_backup.dump</code>." } ],
+        out: () => "PS> pg_dump -U postgres -d bank_db -F c -f bank_db_backup.dump\nПароль:\nPS>",
+        say: "pg_dump делает копию; -F c — сжатый формат, восстанавливается через pg_restore -d bank_db файл.dump." } },
+];
+
+// ------------------------------------------------------------------ движок
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem("bankquiz_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem("bankquiz_" + k, JSON.stringify(v)); } catch (e) {} } };
+let DB = store.get("db", "my"), SEC = "all", queue = [], pos = 0, cur = null, stats = { ok: 0, bad: 0 }, missed = [], state = "ask", hintLvl = 0, firstTry = true;
+
+function variant(q, db) { return q.both || q[db] || null; }
+function norm(s) {
+  return s.replace(/[“”«»]/g, '"').replace(/[‘’´]/g, "'").replace(/\s+/g, " ").trim();
+}
+function call(x, P, db) { return typeof x === "function" ? x(P, db) : x; }
+function test(t, n, P) {
+  if (t.fn) return !!t.fn(n, P);
+  const src = t.dbre ? t.dbre[DB] : call(t.re, P);
+  return new RegExp(src, t.cs ? "" : "i").test(n);
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function buildQueue() {
+  queue = QS.filter(q => variant(q, DB) && (SEC === "all" || q.sec === SEC));
+  for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+  pos = 0; stats = { ok: 0, bad: 0 }; missed = [];
+  show();
+}
+
+function show() {
+  $("qt").textContent = queue.length; $("qn").textContent = Math.min(pos + 1, queue.length);
+  $("sok").textContent = stats.ok; $("sbad").textContent = stats.bad;
+  $("prog").style.width = (queue.length ? pos / queue.length * 100 : 0) + "%";
+  if (pos >= queue.length) return finish();
+  const q = queue[pos], v = variant(q, DB);
+  const P = q.params ? q.params() : {};
+  cur = { q, v, P }; state = "ask"; hintLvl = 0; firstTry = true;
+  const prompt = v.prompt || (DB === "my" ? "mysql>" : "bank_db=#");
+  const ctx = v.prompt ? "Ты в PowerShell на ноутбуке напарника." :
+    (DB === "my" ? "Ты подключён как root, текущая база — bank_db. Пользователи напарника — 'имя'@'localhost'." : "Ты подключён в psql как postgres к базе bank_db.");
+  $("main").innerHTML = `
+  <div class="card">
+    <span class="tag">${esc(q.sec)}</span><span class="tag">${DB === "my" ? "MySQL" : "PostgreSQL"}</span>
+    <div class="task">${call(v.task, P, DB)}</div>
+    <div class="ctx">${ctx}</div>
+    <div class="term"><span class="pr">${esc(prompt)}</span><textarea id="inp" spellcheck="false" autocomplete="off" placeholder="напиши команду…"></textarea></div>
+    <div class="btns">
+      <button class="btn main" id="bcheck">Проверить</button>
+      <button class="btn" id="bhint">💡 Подсказка</button>
+      <button class="btn" id="bans">Показать ответ</button>
+      <button class="btn" id="bskip">Пропустить</button>
+      <span class="kbd">Ctrl+Enter — проверить / дальше</span>
+    </div>
+    <div id="hint"></div>
+    <div id="res"></div>
+  </div>`;
+  $("bcheck").onclick = () => state === "done" ? next() : doCheck();
+  $("bhint").onclick = doHint;
+  $("bans").onclick = () => reveal(true);
+  $("bskip").onclick = () => { if (state !== "done") { stats.bad++; missed.push(cur); } next(); };
+  $("inp").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); state === "done" ? next() : doCheck(); } });
+  $("inp").focus();
+}
+
+function doHint() {
+  const { v, P } = cur;
+  hintLvl++;
+  let h = `<b>Подсказка:</b> ${call(v.hint, P, DB)}`;
+  if (hintLvl >= 2) h += `<br><b>Начало ответа:</b> <code>${esc(call(v.ref, P, DB).split(/\s+/).slice(0, 3).join(" "))} …</code>`;
+  $("hint").innerHTML = `<div class="hint">${h}</div>`;
+}
+
+function verdict(n) {
+  const { v, P } = cur;
+  const tw = [];
+  for (const t of v.traps || []) if (test(t, n, P)) { if (t.st === "warn") tw.push(t.msg); else return { st: "bad", msg: t.msg, out: t.out }; }
+  for (const s of v.steps) if (!test(s, n, P)) return { st: "bad", msg: call(s.miss, P, DB) || "Команда не совпадает с ожидаемой.", out: s.out };
+  const notes = tw.concat((v.warns || []).filter(w => test(w, n, P)).map(w => w.msg));
+  const semi = v.semi !== false && !/(;|\\G)\s*$/.test(n);
+  if (semi) notes.push(DB === "my" ? "Не забудь <code>;</code> в конце — без неё mysql покажет <code>-&gt;</code> и будет ждать продолжения." : "Не забудь <code>;</code> в конце — без неё psql покажет <code>bank_db-#</code> и будет ждать продолжения.");
+  return { st: notes.length ? "warn" : "ok", msg: notes.join("<br>") };
+}
+
+function doCheck() {
+  const raw = $("inp").value; const n = norm(raw);
+  if (!n) { $("inp").focus(); return; }
+  const r0 = verdict(n), { v, P } = cur;
+  if (r0.st === "bad") {
+    if (firstTry) { stats.bad++; missed.push(cur); firstTry = false; }
+    let out = r0.out ? call(r0.out, P, DB) : "";
+    // первая строка вывода — твоя команда, как её покажет консоль
+    const pr = DB === "my" ? "mysql> " : "bank_db=# ";
+    if (out.startsWith(pr) && !v.prompt) {
+      const lines = out.split("\n"), mine = raw.trim().split("\n");
+      let k = 1; while (k < lines.length && /^bank_db-[#>] /.test(lines[k])) k++;
+      out = [pr + mine[0], ...mine.slice(1).map(l => (DB === "my" ? "    -> " : "bank_db-# ") + l), ...lines.slice(k)].join("\n");
+    }
+    $("res").innerHTML = `<div class="res bad"><h3>❌ Неправильно</h3><div>${r0.msg}</div>` +
+      (out ? `<div class="lbl">Что выведет сервер на твою команду</div><pre class="con">${esc(out)}</pre>` : "") +
+      `<div style="margin-top:10px;font-size:14px">Исправь и нажми «Проверить» ещё раз, или «Показать ответ».</div></div>`;
+    $("sok").textContent = stats.ok; $("sbad").textContent = stats.bad;
+    return;
+  }
+  if (firstTry) { stats.ok++; }
+  firstTry = false;
+  render(r0.st === "ok" ? "✅ Правильно!" : "✅ Правильно, но есть замечание", r0.st, r0.msg);
+}
+
+function reveal(asFail) {
+  if (state === "done") return;
+  if (firstTry && asFail) { stats.bad++; missed.push(cur); }
+  firstTry = false;
+  $("inp").value = call(cur.v.ref, cur.P, DB);
+  render("Правильный ответ", "warn", "");
+}
+
+function render(title, st, msg) {
+  const { v, P } = cur;
+  state = "done";
+  const out = call(v.out, P, DB);
+  $("res").innerHTML = `<div class="res ${st}"><h3>${title}</h3>${msg ? `<div>${msg}</div>` : ""}
+    <div class="lbl">Эталонная команда</div><pre class="con">${esc(call(v.ref, P, DB))}</pre>
+    <div class="lbl">Что выведет</div><pre class="con">${esc(out)}</pre>
+    ${v.outNote ? `<div style="font-size:13px;color:var(--muted);margin-top:4px">${v.outNote}</div>` : ""}
+    <div class="lbl">Что сказать преподу</div><div class="say">${v.say}</div></div>`;
+  $("bcheck").textContent = "Дальше →";
+  $("sok").textContent = stats.ok; $("sbad").textContent = stats.bad;
+}
+
+function next() { pos++; show(); }
+
+function finish() {
+  const tot = stats.ok + stats.bad, pct = tot ? Math.round(stats.ok / tot * 100) : 0;
+  const list = missed.map(m => `<li>${call(m.v.task, m.P, DB)}<br><code>${esc(call(m.v.ref, m.P, DB))}</code></li>`).join("");
+  $("main").innerHTML = `<div class="card end">
+    <div class="big">${pct}%</div>
+    <div>С первой попытки: <b>${stats.ok}</b> из ${tot}</div>
+    ${missed.length ? `<ol class="miss">${list}</ol>` : `<p>Без единой ошибки 🎉</p>`}
+    <div class="btns" style="justify-content:center;margin-top:18px">
+      ${missed.length ? `<button class="btn main" id="bretry">Повторить ошибки (${missed.length})</button>` : ""}
+      <button class="btn" id="bagain">Начать заново</button>
+    </div></div>`;
+  $("prog").style.width = "100%";
+  if (missed.length) $("bretry").onclick = () => { queue = missed.map(m => m.q); missed = []; pos = 0; stats = { ok: 0, bad: 0 }; show(); };
+  $("bagain").onclick = buildQueue;
+}
+
+// ------------------------------------------------------------------ управление
+const secs = [...new Set(QS.map(q => q.sec))];
+$("sec").innerHTML = `<option value="all">Все темы</option>` + secs.map(s => `<option>${s}</option>`).join("");
+$("sec").onchange = e => { SEC = e.target.value; buildQueue(); };
+document.querySelectorAll("#dbseg button").forEach(b => {
+  b.classList.toggle("on", b.dataset.db === DB);
+  b.onclick = () => { DB = b.dataset.db; store.set("db", DB); document.querySelectorAll("#dbseg button").forEach(x => x.classList.toggle("on", x === b)); buildQueue(); };
+});
+(function () {
+  const t = store.get("theme", null); if (t) document.documentElement.dataset.theme = t;
+  $("theme").onclick = () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "light" : "dark"; store.set("theme", document.documentElement.dataset.theme);
+  };
+})();
+buildQueue();
+</script>
+</body>
+</html>
